@@ -1,0 +1,5 @@
+<div class="head">
+  <div><h1>{{ titulo }}</h1><p class="sub">{{ subtitulo }}</p></div>
+  <a class="btn" href="{{ nuevo }}">+ {{ boton }}</a>
+</div>
+<form class="search" method="get"><input type="search" name="q" value="{{ q }}" placeholder="{{ buscar }}" aria-label="Buscar"><button class="ghost">Buscar</button>{% if q %}<a href="?">Limpiar</a>{% endif %}</form>

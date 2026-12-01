@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}{{ 'Editar' if doc else 'Nueva' }} familia{% endblock %}
+{% block content %}
+<h1>{{ 'Editar familia ' ~ doc if doc else 'Nueva familia' }}</h1>
+<form class="card form" method="post">
+  <label>Documento del representante<input name="documento" required inputmode="numeric" pattern="[0-9]{6,11}" value="{{ val(row,'documento') }}" placeholder="Solo números"></label>
+  <div class="two">
+    <label>Sector<select name="sector">{% for s in sectores %}<option {% if val(row,'sector')==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    <label>Integrantes<input name="integrantes" type="number" min="1" max="30" required value="{{ val(row,'integrantes') }}"></label>
+  </div>
+  <label>Prioridad<select name="prioridad">{% for p in prioridades %}<option {% if val(row,'prioridad')==p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+  <label>Necesidad principal<select name="necesidad">{% for c in categorias %}<option {% if val(row,'necesidad')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <div class="actions"><button>Guardar</button><a class="btn ghost" href="{{ url_for('familias') }}">Cancelar</a></div>
+</form>
+{% endblock %}

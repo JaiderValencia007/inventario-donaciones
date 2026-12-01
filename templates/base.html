@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ZonaCero{% endblock %} · Inventario de donaciones</title>
+<link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="{{ url_for('donaciones') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo ZonaCero"><span><b>Zona <em>Cero</em></b><small>Inventario de donaciones · Pampalinda</small></span></a>
+    <nav>
+      {% set ep = request.endpoint or '' %}
+      <a href="{{ url_for('donaciones') }}" {% if ep.startswith('donacion') %}aria-current="page"{% endif %}>Donaciones</a>
+      <a href="{{ url_for('familias') }}" {% if ep.startswith('familia') %}aria-current="page"{% endif %}>Familias</a>
+      <a href="{{ url_for('entregas') }}" {% if ep.startswith('entrega') %}aria-current="page"{% endif %}>Entregas</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<p class="msg {{ cat }}">{{ m }}</p>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap">ZonaCero · Prototipo académico · Universidad Antonio José Camacho</footer>
+</body>
+</html>

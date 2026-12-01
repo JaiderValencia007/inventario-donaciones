@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}{{ 'Editar' if id else 'Nueva' }} donación{% endblock %}
+{% block content %}
+<h1>{{ 'Editar donación #' ~ id if id else 'Nueva donación' }}</h1>
+<form class="card form" method="post">
+  <label>Producto<input name="producto" required value="{{ val(row,'producto') }}" placeholder="Ej.: Lentejas"></label>
+  <label>Categoría<select name="categoria">{% for c in categorias %}<option {% if val(row,'categoria')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <div class="two">
+    <label>Cantidad<input name="cantidad" type="number" min="0" step="any" required value="{{ val(row,'cantidad') }}"></label>
+    <label>Unidad<select name="unidad">{% for u in unidades %}<option {% if val(row,'unidad')==u %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></label>
+  </div>
+  <label>Donante<input name="donante" required value="{{ val(row,'donante') }}" placeholder="Comercio u organización"></label>
+  <div class="two">
+    <label>Fecha de recepción<input name="fecha_recepcion" type="date" required value="{{ val(row,'fecha_recepcion', hoy) }}"></label>
+    <label>Fecha de vencimiento<input name="fecha_vencimiento" type="date" required value="{{ val(row,'fecha_vencimiento') }}"></label>
+  </div>
+  <div class="actions"><button>Guardar</button><a class="btn ghost" href="{{ url_for('donaciones') }}">Cancelar</a></div>
+</form>
+{% endblock %}

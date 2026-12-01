@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Donaciones{% endblock %}
+{% block content %}
+{% with titulo="Donaciones", subtitulo="Inventario de alimentos recibidos, ordenado por fecha de vencimiento.", nuevo=url_for('donacion_form'), boton="Nueva donación", buscar="Buscar por producto, donante o categoría" %}{% include "_list_head.html" %}{% endwith %}
+<div class="table">
+<table>
+<thead><tr><th>ID</th><th>Producto</th><th>Categoría</th><th class="r">Cantidad</th><th>Donante</th><th>Recibido</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+<tbody>
+{% for r in rows %}{% set est = estado_vencimiento(r.fecha_vencimiento) %}
+<tr>
+  <td data-l="ID">{{ r.id }}</td><td data-l="Producto"><b>{{ r.producto }}</b></td><td data-l="Categoría">{{ r.categoria }}</td>
+  <td data-l="Cantidad" class="r">{{ '%g'|format(r.cantidad) }} {{ r.unidad }}</td><td data-l="Donante">{{ r.donante }}</td>
+  <td data-l="Recibido">{{ r.fecha_recepcion }}</td><td data-l="Vence">{{ r.fecha_vencimiento }}</td>
+  <td data-l="Estado"><span class="tag {{ est[1] }}">{{ est[0] }}</span></td>
+  <td class="act"><a href="{{ url_for('donacion_form', id=r.id) }}">Editar</a>
+    <form method="post" action="{{ url_for('donacion_eliminar', id=r.id) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este registro?')"><button class="link bad">Eliminar</button></form></td>
+</tr>
+{% else %}<tr><td colspan="9" class="empty">No hay donaciones{% if q %} que coincidan con «{{ q }}»{% endif %}.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
