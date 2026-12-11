@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 import click
 from werkzeug.security import generate_password_hash
 
-from . import avisos, db as base, fotos
+from . import avisos, db as base, fotos, identidad
 from .permisos import ROLES
 from .util import hoy
 
@@ -20,6 +20,7 @@ def init_app(app):
         avisos.crear_llaves()
         if aviso := fotos.crear_bucket():
             click.echo(f"AVISO: {aviso}", err=True)
+        identidad.limpiar()
 
     @app.cli.command("crear-admin")
     @click.option("--nombre", prompt=True)

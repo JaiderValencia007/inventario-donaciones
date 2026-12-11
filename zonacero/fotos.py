@@ -40,12 +40,12 @@ def _reducir(stream):
         raise ValueError("Una de las fotos no se pudo leer. Usa JPG, PNG o WEBP.")
 
 
-def _supabase(ruta, datos, tipo="application/json"):
+def _supabase(ruta, datos, tipo="application/json", metodo="POST"):
     clave = current_app.config["SUPABASE_SECRET_KEY"]
     pedido = urllib.request.Request(
         f"{current_app.config['SUPABASE_URL'].rstrip('/')}/storage/v1/{ruta}",
         data=datos,
-        method="POST",
+        method=metodo,
         headers={"apikey": clave, "Authorization": f"Bearer {clave}", "Content-Type": tipo},
     )
     with urllib.request.urlopen(pedido, timeout=20) as r:
@@ -89,6 +89,22 @@ def guardar(fotos):
             (LOCAL / ruta).write_bytes(foto)
         rutas.append(ruta)
     return rutas
+
+
+def borrar(rutas):
+    """Borra las fotos. Devuelve False si el almacenamiento falló. Borrar una que no existe no es error."""
+    if not rutas:
+        return True
+    try:
+        if _usa_supabase():
+            _supabase(f"object/{BUCKET}", json.dumps({"prefixes": rutas}).encode(), metodo="DELETE")
+        else:
+            for ruta in rutas:
+                (LOCAL / ruta).unlink(missing_ok=True)
+    except (OSError, ValueError):
+        current_app.logger.exception("No se pudieron borrar unas fotos")
+        return False
+    return True
 
 
 def mostrar(ruta):

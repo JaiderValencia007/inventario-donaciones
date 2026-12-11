@@ -79,7 +79,7 @@ def test_desactivar_y_cambiar_clave_quitan_dispositivos(entrar, sql):
     c.post("/avisos/suscripcion/quitar")
     assert sql.execute("SELECT * FROM push_suscripciones").fetchall() == []
     suscribir(c)
-    c.post("/cuenta/clave", data={"actual": CLAVE, "clave": "otra-clave-larga", "clave2": "otra-clave-larga"})
+    c.post("/cuenta/clave", data={"actual": CLAVE, "clave": "otra-clave-larga"})
     assert sql.execute("SELECT * FROM push_suscripciones").fetchall() == []
 
 
@@ -190,8 +190,8 @@ def test_aprobaciones_y_rechazos(entrar, datos, usuarios, sql):
 
 
 def test_cambio_de_rol(entrar, usuarios, sql):
-    entrar("admin").post(f"/admin/usuarios/{usuarios['ciudadano']}/rol", data={"rol": "voluntario"})
-    assert "voluntario" in textos(sql, usuarios["ciudadano"])[0]
+    entrar("admin").post(f"/admin/usuarios/{usuarios['voluntario']}/rol", data={"rol": "bodega"})
+    assert "bodega" in textos(sql, usuarios["voluntario"])[0]
 
 
 def test_no_vayas_y_ya_no_hace_falta(entrar, usuarios, punto, sql, otro):  # noqa: F811
@@ -246,7 +246,7 @@ def test_panel(entrar, datos, punto, sql):  # noqa: F811
     adm.post(f"/movimientos/{p}/aprobar")
     assert "3 Camilla" in adm.get("/").text
     r = entrar("ciudadano").get("/")
-    assert r.status_code == 302 and r.location == "/emergencias"
+    assert r.status_code == 200 and "Quiero ayudar" in r.text and "Entregar ayuda" not in r.text
 
 
 def test_panel_vacio(entrar):

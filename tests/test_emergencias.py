@@ -66,7 +66,7 @@ def test_cualquiera_reporta(entrar, sql, rol):
 
 @pytest.mark.parametrize("malo", [
     {"lat": ""}, {"lat": "nan"}, {"lat": "0", "lng": "0"}, {"lat": "inf"}, {"lng": "abc"}, {"tipo": "x"}, {"gravedad": "x"},
-    {"descripcion": " "}, {"referencia": ""}, {"afectados": "-1"}, {"precision": "x"},
+    {"referencia": ""}, {"afectados": "-1"}, {"precision": "x"},
 ])
 def test_reporte_invalido(entrar, sql, malo):
     assert reportar(entrar("ciudadano"), **malo).status_code == 200

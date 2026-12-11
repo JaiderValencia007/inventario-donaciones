@@ -272,7 +272,7 @@ def nueva():
             data = {
                 "tipo": form_value("tipo", opcion(TIPOS)),
                 "gravedad": form_value("gravedad", opcion(GRAVEDADES)),
-                "descripcion": form_value("descripcion")[:1000],
+                "descripcion": request.form.get("descripcion", "").replace("\x00", "").strip()[:1000],
                 "referencia": form_value("referencia")[:200],
                 "lat": _coordenada("lat", -4.5, 13.6),
                 "lng": _coordenada("lng", -82, -66.8),

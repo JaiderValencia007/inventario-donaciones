@@ -16,7 +16,7 @@
   <div id="mapa" class="chico"></div>
   <dl class="card datos" style="margin:0" data-lat="{{ e.lat }}" data-lng="{{ e.lng }}" data-color="{{ g[1] }}" data-url="" data-titulo="{{ e.referencia }}">
     <dt>Lugar</dt><dd>{{ e.referencia }}{% if e.precision_m %} <small class="sub">(GPS ±{{ e.precision_m }} m)</small>{% endif %}</dd>
-    <dt>Qué pasa</dt><dd>{{ e.descripcion }}</dd>
+    <dt>Qué pasa</dt><dd>{{ e.descripcion or 'Sin más detalles' }}</dd>
     {% if e.afectados is not none %}<dt>Afectados</dt><dd>{{ e.afectados }}</dd>{% endif %}
     <dt>Líder</dt><dd>{% if lider %}{{ lider.nombre }}{% if responde and lider.telefono %} · <a href="tel:{{ lider.telefono }}">{{ lider.telefono }}</a>{% endif %}{% else %}Sin asignar{% endif %}</dd>
     {% if puede('emergencias.gestionar') %}<dt>Reportó</dt><dd>{{ reporto.nombre }}{% if reporto.telefono %} · <a href="tel:{{ reporto.telefono }}">{{ reporto.telefono }}</a>{% endif %}</dd>{% endif %}
@@ -68,7 +68,7 @@
       {% else %}<p class="sub">No hay existencias en bodega.</p>{% endif %}
     {% elif n.en_bodega %}<p class="sub">En bodega hay {{ n.en_bodega|num }} {{ n.unidad }}.</p>{% endif %}
   {% endif %}
-  {% if abierta and dirige %}<form method="post" action="{{ url_for('emergencias.cancelar_pedido', id=n.id) }}" onsubmit="return confirm('¿Cancelar este pedido?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link bad">Cancelar pedido</button></form>{% endif %}
+  {% if abierta and dirige %}<form method="post" action="{{ url_for('emergencias.cancelar_pedido', id=n.id) }}" data-confirmar="¿Cancelar este pedido?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link bad">Cancelar pedido</button></form>{% endif %}
 </div>
 {% else %}<p class="card empty">No hay pedidos.</p>{% endfor %}
 {% if ayudaron %}<p class="sub">Ayudaron: {{ ayudaron|join(', ') }}.</p>{% endif %}
@@ -91,7 +91,7 @@
 {% if puede('emergencias.gestionar') %}
 <h2>Coordinación</h2>
 <div class="card form">
-  <div class="actions">{% for k, t in cambios.items() %}<form method="post" action="{{ url_for('emergencias.cambiar_estado', id=e.id) }}" {% if k in ('cerrada', 'descartada', 'duplicada') %}onsubmit="return confirm('¿Confirmas: {{ t }}?')"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="estado" value="{{ k }}"><button {% if not loop.first %}class="ghost"{% endif %}>{{ t }}</button></form>{% endfor %}
+  <div class="actions">{% for k, t in cambios.items() %}<form method="post" action="{{ url_for('emergencias.cambiar_estado', id=e.id) }}" {% if k in ('cerrada', 'descartada', 'duplicada') %}data-confirmar="¿Confirmas: {{ t }}?"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="estado" value="{{ k }}"><button {% if not loop.first %}class="ghost"{% endif %}>{{ t }}</button></form>{% endfor %}
     <form method="post" action="{{ url_for('emergencias.restringir', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="valor" value="{{ 0 if e.restringida else 1 }}"><button class="ghost">{{ 'Abrir a voluntarios' if e.restringida else 'Solo personal autorizado' }}</button></form></div>
   {% if abierta %}<form class="inline" method="post" action="{{ url_for('emergencias.nombrar_lider', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="lider" aria-label="Líder del punto">{% for u in lideres %}<option value="{{ u.id }}" {% if u.id == e.lider_id %}selected{% endif %}>{{ u.nombre }}</option>{% endfor %}</select><button class="ghost">Nombrar líder</button></form>{% endif %}
 </div>

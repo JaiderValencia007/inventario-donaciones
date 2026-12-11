@@ -4,9 +4,51 @@
 
   // ------------------------------------------------------------ evita registrar dos veces por doble clic
   addEventListener('submit', e => {
-    if (!e.defaultPrevented) setTimeout(() => e.target.querySelectorAll('button').forEach(b => { b.disabled = true; }));
+    if (e.defaultPrevented) return;
+    const vacia = [...e.target.querySelectorAll('.foto[data-obligatoria]')].find(f => ![...f.querySelectorAll('input')].some(i => i.files.length));
+    if (vacia) {
+      e.preventDefault();
+      vacia.classList.add('falta');
+      vacia.querySelector('.foto-estado').textContent = 'Falta esta foto.';
+      vacia.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (e.target.dataset.confirmar && !confirm(e.target.dataset.confirmar)) return e.preventDefault();
+    setTimeout(() => e.target.querySelectorAll('button').forEach(b => { b.disabled = true; }));
   });
   addEventListener('pageshow', () => document.querySelectorAll('button:disabled').forEach(b => { b.disabled = false; }));
+
+  // ------------------------------------------------------------ fotos: tomar o elegir, con vista previa
+  document.querySelectorAll('.foto').forEach(f => {
+    const entradas = [...f.querySelectorAll('input')], img = f.querySelector('img');
+    entradas.forEach(i => i.addEventListener('change', () => {
+      if (!i.files.length) return;
+      entradas.forEach(o => { if (o !== i) o.value = ''; });
+      if (img.src) URL.revokeObjectURL(img.src);
+      img.src = URL.createObjectURL(i.files[0]);
+      img.hidden = false;
+      f.classList.remove('falta');
+      f.querySelector('.foto-estado').textContent = 'Lista. Revisa que se vea bien.';
+    }));
+  });
+
+  // ------------------------------------------------------------ ver la contraseña que se escribe
+  document.querySelectorAll('input[type=password]').forEach(i => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ver';
+    b.textContent = 'Ver';
+    const caja = document.createElement('span');
+    caja.className = 'clave';
+    i.replaceWith(caja);
+    caja.append(i, b);
+    b.onclick = () => {
+      i.type = i.type === 'password' ? 'text' : 'password';
+      b.textContent = i.type === 'password' ? 'Ver' : 'Ocultar';
+    };
+    i.form.addEventListener('submit', () => { i.type = 'password'; });
+  });
+  document.querySelectorAll('[data-seleccionar]').forEach(i => i.addEventListener('focus', () => i.select()));
 
   // ------------------------------------------------------------ app instalable
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -81,7 +123,7 @@
       estado.textContent = 'Este dispositivo recibe avisos, aunque la app esté cerrada.';
       $('desactivar').hidden = $('probar').hidden = false;
     } else {
-      estado.textContent = 'Entérate al instante de las emergencias, aunque la app esté cerrada.';
+      estado.textContent = estado.dataset.texto;
       $('activar').hidden = false;
     }
   }

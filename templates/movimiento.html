@@ -35,7 +35,7 @@
 {% if m.estado == 'pendiente' and propio %}
 <h2>En espera</h2>
 <div class="card"><p>{{ 'El líder lo confirmará en la emergencia cuando llegue.' if m.emergencia_id else 'Otra persona debe aprobar este registro: nadie aprueba lo que registró.' }}</p>
-  <form method="post" action="{{ url_for('movimientos.cancelar', id=m.id) }}" onsubmit="return confirm('¿Cancelar este registro?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Cancelar registro</button></form></div>
+  <form method="post" action="{{ url_for('movimientos.cancelar', id=m.id) }}" data-confirmar="¿Cancelar este registro?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Cancelar registro</button></form></div>
 {% elif m.estado == 'pendiente' and puede('movimientos.aprobar') %}
 <h2>Revisar</h2>
 <div class="card">
@@ -65,7 +65,7 @@
 
 {% if anulable and puede('inventario.ajustar') %}
 <h2>Anular</h2>
-<form class="card form" method="post" action="{{ url_for('movimientos.anular', id=m.id) }}" onsubmit="return confirm('¿Pedir la anulación de este registro?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<form class="card form" method="post" action="{{ url_for('movimientos.anular', id=m.id) }}" data-confirmar="¿Pedir la anulación de este registro?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Motivo<input name="motivo" required maxlength="300"><small>No se borra: se revierte y queda en el historial. Otra persona debe aprobarlo.</small></label>
   <div class="actions"><button class="ghost">Pedir anulación</button></div>
 </form>

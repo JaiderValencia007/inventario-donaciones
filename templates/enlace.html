@@ -3,7 +3,7 @@
 <h1>Enlace para {{ usuario.nombre }}</h1>
 <div class="card form">
   <p class="sub">Cópialo ahora y envíalo en privado: no se volverá a mostrar. Sirve una sola vez y vence en 1 hora.</p>
-  <label>Enlace<input readonly value="{{ enlace }}" onfocus="this.select()"></label>
+  <label>Enlace<input readonly value="{{ enlace }}" data-seleccionar></label>
   <div class="actions"><a class="btn ghost" href="{{ url_for('admin.usuarios') }}">Volver a usuarios</a></div>
 </div>
 {% endblock %}

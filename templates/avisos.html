@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Avisos</h1>
 <div class="card" style="margin-top:14px">
-  <p id="estado-avisos" style="margin-top:0" role="status">Revisando este dispositivo…</p>
+  <p id="estado-avisos" data-texto="{{ 'Entérate al instante de las emergencias, aunque la app esté cerrada.' if puede('emergencias.responder') else 'Entérate de qué pasa con tus reportes, aunque la app esté cerrada.' }}" style="margin-top:0" role="status">Revisando este dispositivo…</p>
   <div class="actions">
     <button type="button" id="activar" hidden>Activar avisos</button>
     <form id="probar" hidden method="post" action="{{ url_for('avisos.prueba') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Enviar aviso de prueba</button></form>

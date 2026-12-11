@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_foto.html" import foto %}{% block title %}Quiero ser voluntario{% endblock %}
+{% block content %}
+<h1>Quiero ser voluntario</h1>
+{% if pendiente %}
+<div class="card" style="margin-top:14px">
+  <b>Tu solicitud está en revisión.</b>
+  <p>La enviaste {{ pendiente.enviada_en|hace }}. Te avisaremos cuando la revisen.</p>
+  <form method="post" action="{{ url_for('identidad.retirar') }}" data-confirmar="¿Retirar la solicitud y borrar tus fotos?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Retirar solicitud</button></form>
+</div>
+{% else %}
+<p class="sub">Para cuidar a todos, primero comprobamos quién eres. Son tres fotos.</p>
+<form class="card form" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ foto('frente', '1. Frente de la cédula', 'Que se lea todo, sin brillos.') }}
+  {{ foto('reverso', '2. Reverso de la cédula', 'Dale la vuelta y repite.') }}
+  {{ foto('selfie', '3. Una selfie', 'Tu cara de frente, sin gafas oscuras ni gorra.', frontal=true) }}
+  <label class="check"><input type="checkbox" name="autorizo" value="1" required><span>Autorizo usar estas fotos solo para verificar mi identidad. Las ve un administrador y se borran cuando responde. No es obligatorio: sin ellas puedes seguir reportando emergencias. <a href="{{ url_for('auth.privacidad') }}" target="_blank">Más información</a></span></label>
+  <div class="actions"><button>Enviar solicitud</button><a class="btn ghost" href="{{ url_for('auth.inicio') }}">Ahora no</a></div>
+</form>
+{% endif %}
+{% endblock %}

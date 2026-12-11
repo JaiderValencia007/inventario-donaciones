@@ -4,7 +4,7 @@ from datetime import timedelta
 from flask import render_template
 from flask_login import current_user
 
-from . import emergencias, movimientos
+from . import emergencias, identidad, movimientos
 from .db import get_db
 from .permisos import puede
 from .util import hoy
@@ -45,5 +45,12 @@ def mostrar():
     return render_template(
         "panel.html", emergencias=emergencias.listar_activas()[:5], por_aprobar=movimientos.pendientes(),
         sin_verificar=emergencias.por_verificar(), por_vencer=por_vencer, stock_bajo=stock_bajo, prestamos=prestamos,
-        compromisos=compromisos, dias=DIAS_POR_VENCER,
+        por_revisar=identidad.solicitudes(), compromisos=compromisos,
     )
+
+
+def mostrar_ciudadano():
+    reportes = get_db().execute(
+        "SELECT * FROM emergencias WHERE reportada_por=%s ORDER BY id DESC LIMIT 5", (current_user.id,)
+    ).fetchall()
+    return render_template("inicio.html", reportes=reportes)

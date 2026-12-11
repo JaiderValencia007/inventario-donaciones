@@ -1,0 +1,11 @@
+{% macro foto(campo, titulo, ayuda='', obligatoria=true, frontal=false) %}
+<div class="foto"{% if obligatoria %} data-obligatoria{% endif %}>
+  <b>{{ titulo }}</b>{% if ayuda %}<small>{{ ayuda }}</small>{% endif %}
+  <img alt="Vista previa" hidden>
+  <div class="actions">
+    <label class="btn camara">Tomar foto<input name="{{ campo }}" type="file" accept="image/jpeg,image/png,image/webp" capture="{{ 'user' if frontal else 'environment' }}" aria-label="Tomar foto: {{ titulo }}"></label>
+    <label class="btn ghost">Elegir foto<input name="{{ campo }}" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Elegir foto: {{ titulo }}"></label>
+  </div>
+  <small class="foto-estado" role="status"></small>
+</div>
+{% endmacro %}

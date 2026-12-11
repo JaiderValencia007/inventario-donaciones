@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Inicio{% endblock %}
+{% block content %}
+<h1>Hola, {{ current_user.nombre.split(' ')[0] }}</h1>
+<p class="sub">¿Qué necesitas?</p>
+<div class="opciones">
+  <a class="urgente" href="{{ url_for('emergencias.nueva') }}"><b>Reportar emergencia</b><span>Cuéntanos qué pasa y dónde</span></a>
+  <a href="tel:123"><b>Llamar al 123</b><span>Si hay vidas en peligro</span></a>
+  <a href="{{ url_for('emergencias.mapa') }}"><b>Ver el mapa</b><span>Emergencias cerca de ti</span></a>
+  <a href="{{ url_for('identidad.solicitar') }}"><b>{{ 'Mi solicitud' if current_user.solicitud_voluntario_en else 'Quiero ayudar' }}</b><span>{{ 'Está en revisión' if current_user.solicitud_voluntario_en else 'Hazte voluntario' }}</span></a>
+</div>
+<p class="msg ok" id="invitar-avisos" hidden>Te avisamos qué pasa con tus reportes. <a href="{{ url_for('avisos.lista') }}">Activar avisos</a></p>
+{% if reportes %}<section class="card"><h2 style="margin-top:0">Mis reportes</h2>
+  {% for e in reportes %}<a class="fila" href="{{ url_for('emergencias.detalle', id=e.id) }}"><span><b>{{ EMERGENCIAS.TIPOS[e.tipo] }}</b> · {{ e.referencia }}</span><span class="tag {{ EMERGENCIAS.ESTADOS[e.estado][1] }}">{{ EMERGENCIAS.ESTADOS[e.estado][0] }}</span></a>{% endfor %}
+</section>{% endif %}
+{% endblock %}

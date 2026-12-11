@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Revisar solicitud{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ solicitud.nombre }}</h1><p class="sub">Quiere ser voluntario · {{ solicitud.enviada_en|hace }}</p></div><a class="btn ghost" href="{{ url_for('admin.usuarios') }}">Volver</a></div>
+<div class="card">
+  <dl class="datos" style="margin-top:0"><dt>Correo</dt><dd>{{ solicitud.email }}</dd><dt>Teléfono</dt><dd>{% if solicitud.telefono %}<a href="tel:{{ solicitud.telefono }}">{{ solicitud.telefono }}</a>{% else %}—{% endif %}</dd></dl>
+  <p><b>Comprueba</b> que la cara de la selfie sea la de la cédula y que el nombre coincida.</p>
+  <div class="identidad">{% for c, t in fotos.items() %}<figure><figcaption>{{ t }}</figcaption><a href="{{ url_for('identidad.foto', id=solicitud.id, cual=c) }}" target="_blank"><img src="{{ url_for('identidad.foto', id=solicitud.id, cual=c) }}" alt="{{ t }}"></a></figure>{% endfor %}</div>
+  <p class="sub">Al responder, las fotos se borran. No las guardes ni las compartas.</p>
+</div>
+<form class="card" method="post" action="{{ url_for('identidad.resolver', id=solicitud.id) }}" data-confirmar="¿Aprobar a esta persona como voluntaria?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="decision" value="aprobar"><button>Aprobar como voluntario</button></form>
+<form class="card form" method="post" action="{{ url_for('identidad.resolver', id=solicitud.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="decision" value="rechazar">
+  <label>Motivo del rechazo<input name="motivo" required maxlength="300" placeholder="Ej.: la foto de la cédula está borrosa"><small>La persona lo verá y podrá volver a intentarlo.</small></label>
+  <div class="actions"><button class="ghost">Rechazar</button></div>
+</form>
+{% endblock %}

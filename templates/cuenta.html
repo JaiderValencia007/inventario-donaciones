@@ -6,15 +6,14 @@
 </div>
 {% if current_user.rol == 'ciudadano' %}
 <div class="card">
-  {% if current_user.solicitud_voluntario_en %}<b>Tu solicitud de voluntariado está en revisión.</b>
-  {% else %}<form method="post" action="{{ url_for('auth.pedir_voluntario') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><p>Los voluntarios ayudan a recibir donaciones y a llevar ayuda.</p><button>Quiero ser voluntario</button></form>{% endif %}
+  <p style="margin-top:0">{{ 'Tu solicitud de voluntario está en revisión.' if current_user.solicitud_voluntario_en else 'Los voluntarios ayudan a recibir donaciones y a llevar ayuda.' }}</p>
+  <a class="btn" href="{{ url_for('identidad.solicitar') }}">{{ 'Ver mi solicitud' if current_user.solicitud_voluntario_en else 'Quiero ser voluntario' }}</a>
 </div>
 {% endif %}
 <form class="card form" method="post" action="{{ url_for('auth.nueva_clave') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <b>Cambiar contraseña</b>
   <label>Contraseña actual<input name="actual" type="password" required autocomplete="current-password"></label>
   <label>Nueva contraseña<input name="clave" type="password" required minlength="{{ min_clave }}" autocomplete="new-password"><small>Mínimo {{ min_clave }} caracteres.</small></label>
-  <label>Repite la contraseña<input name="clave2" type="password" required minlength="{{ min_clave }}" autocomplete="new-password"></label>
   <div class="actions"><button>Cambiar contraseña</button></div>
 </form>
 {% endblock %}

@@ -15,7 +15,7 @@ from .util import form_value
 
 bp = Blueprint("auth", __name__)
 
-CONSENTIMIENTO = "2026-12-c"  # cambiar cuando cambie templates/privacidad.html
+CONSENTIMIENTO = "2026-12-d"  # cambiar cuando cambie templates/privacidad.html
 MIN_CLAVE = 10
 MAX_FALLOS = 5
 # Se compara contra esto si el correo no existe, para que la respuesta tarde lo mismo.
@@ -54,8 +54,6 @@ def validar_clave():
     clave = request.form.get("clave", "")
     if not MIN_CLAVE <= len(clave) <= 200:
         raise ValueError(f"La contraseña debe tener al menos {MIN_CLAVE} caracteres.")
-    if clave != request.form.get("clave2", ""):
-        raise ValueError("Las contraseñas no coinciden.")
     return clave
 
 
@@ -87,7 +85,7 @@ def destino_seguro(url):
 @bp.get("/")
 @requiere("cuenta")
 def inicio():
-    return panel.mostrar() if puede("inventario.ver") else redirect(url_for("emergencias.mapa"))
+    return panel.mostrar() if puede("inventario.ver") else panel.mostrar_ciudadano()
 
 
 @bp.route("/entrar", methods=["GET", "POST"])
@@ -152,15 +150,15 @@ def registro():
             if not request.form.get("acepto"):
                 raise ValueError("Debes aceptar el tratamiento de datos para crear la cuenta.")
             fila = db.execute(
-                """INSERT INTO usuarios (nombre,email,telefono,password_hash,consentimiento_en,consentimiento_version,solicitud_voluntario_en)
-                   VALUES (%s,%s,%s,%s,now(),%s,CASE WHEN %s THEN now() END) RETURNING *""",
-                (nombre, email, telefono, generate_password_hash(clave), CONSENTIMIENTO, bool(request.form.get("voluntario"))),
+                """INSERT INTO usuarios (nombre,email,telefono,password_hash,consentimiento_en,consentimiento_version)
+                   VALUES (%s,%s,%s,%s,now(),%s) RETURNING *""",
+                (nombre, email, telefono, generate_password_hash(clave), CONSENTIMIENTO),
             ).fetchone()
             auditar("registrarse", "usuario", fila["id"], despues={"nombre": nombre, "email": email}, usuario_id=fila["id"])
             db.commit()
             iniciar_sesion(fila)
             flash("Cuenta creada. Te damos la bienvenida a ZonaCero.", "ok")
-            return redirect(url_for("auth.cuenta"))
+            return redirect(url_for("identidad.solicitar" if request.form.get("voluntario") else "auth.inicio"))
         except psycopg.errors.UniqueViolation:
             db.rollback()
             flash("Ya existe una cuenta con ese correo.", "bad")
@@ -179,21 +177,6 @@ def privacidad():
 @requiere("cuenta")
 def cuenta():
     return render_template("cuenta.html", min_clave=MIN_CLAVE)
-
-
-@bp.post("/cuenta/voluntario")
-@requiere("cuenta")
-def pedir_voluntario():
-    db = get_db()
-    hecho = db.execute(
-        "UPDATE usuarios SET solicitud_voluntario_en=now() WHERE id=%s AND rol='ciudadano' AND solicitud_voluntario_en IS NULL",
-        (current_user.id,),
-    )
-    if hecho.rowcount:
-        auditar("pedir voluntariado", "usuario", current_user.id)
-        db.commit()
-        flash("Solicitud enviada. Un administrador la revisará.", "ok")
-    return redirect(url_for("auth.cuenta"))
 
 
 @bp.post("/cuenta/clave")

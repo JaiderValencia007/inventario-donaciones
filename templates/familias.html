@@ -12,7 +12,7 @@
   <td data-l="Prioridad">{{ r.prioridad }}</td><td data-l="Necesidad">{{ r.necesidad }}</td>
   <td data-l="Última entrega">{{ r.ultima_entrega or '—' }}</td>
   <td class="act">{% if editable %}<a href="{{ url_for('familias.familia_form', id=r.id) }}">Editar</a>
-    <form method="post" action="{{ url_for('familias.familia_eliminar', id=r.id) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este registro?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link bad">Eliminar</button></form>{% endif %}</td>
+    <form method="post" action="{{ url_for('familias.familia_eliminar', id=r.id) }}" data-confirmar="¿Seguro que deseas eliminar este registro?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link bad">Eliminar</button></form>{% endif %}</td>
 </tr>
 {% else %}<tr><td colspan="7" class="empty">No hay familias{% if q %} que coincidan con «{{ q }}»{% endif %}.</td></tr>{% endfor %}
 </tbody></table></div>

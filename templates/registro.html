@@ -6,8 +6,7 @@
   <label>Correo<input name="correo" type="email" required autocomplete="email" value="{{ form.correo }}"></label>
   <label>Teléfono<input name="teléfono" type="tel" required autocomplete="tel" value="{{ form['teléfono'] }}"></label>
   <label>Contraseña<input name="clave" type="password" required minlength="{{ min_clave }}" autocomplete="new-password"><small>Mínimo {{ min_clave }} caracteres.</small></label>
-  <label>Repite la contraseña<input name="clave2" type="password" required minlength="{{ min_clave }}" autocomplete="new-password"></label>
-  <label class="check"><input type="checkbox" name="voluntario" value="1" {% if form.voluntario %}checked{% endif %}><span>Quiero ser voluntario (un administrador revisará la solicitud)</span></label>
+  <label class="check"><input type="checkbox" name="voluntario" value="1" {% if form.voluntario %}checked{% endif %}><span>También quiero ser voluntario (en el siguiente paso te pediremos tu cédula y una selfie)</span></label>
   <label class="check"><input type="checkbox" name="acepto" value="1" required><span>Acepto el <a href="{{ url_for('auth.privacidad') }}" target="_blank">tratamiento de mis datos</a></span></label>
   <div class="actions"><button>Crear cuenta</button></div>
 </form>

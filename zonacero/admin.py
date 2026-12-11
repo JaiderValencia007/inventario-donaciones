@@ -4,6 +4,7 @@ import secrets
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
+from . import identidad
 from .avisos import avisar
 from .db import auditar, get_db
 from .permisos import ROLES, requiere
@@ -18,9 +19,10 @@ POR_PAGINA = 50
 def usuarios():
     q = buscado()
     rows = get_db().execute(
-        """SELECT id,nombre,email,telefono,rol,activo,solicitud_voluntario_en FROM usuarios
-           WHERE nombre ILIKE %s OR email ILIKE %s
-           ORDER BY solicitud_voluntario_en NULLS LAST, nombre, id""",
+        """SELECT u.id,u.nombre,u.email,u.telefono,u.rol,u.activo, i.id AS identificacion FROM usuarios u
+           LEFT JOIN identificaciones i ON i.usuario_id = u.id AND i.resuelta_en IS NULL
+           WHERE u.nombre ILIKE %s OR u.email ILIKE %s
+           ORDER BY i.enviada_en NULLS LAST, u.nombre, u.id""",
         (f"%{q}%",) * 2,
     ).fetchall()
     return render_template("usuarios.html", rows=rows, q=q)
@@ -29,7 +31,7 @@ def usuarios():
 def _bloquear(id):
     """Bloquea al usuario y a los administradores, para que dos cambios a la vez no dejen el sistema sin ninguno."""
     filas = get_db().execute(
-        "SELECT id,nombre,rol,activo,solicitud_voluntario_en FROM usuarios WHERE id=%s OR (rol='admin' AND activo) ORDER BY id FOR UPDATE",
+        "SELECT id,nombre,rol,activo,verificado_en FROM usuarios WHERE id=%s OR (rol='admin' AND activo) ORDER BY id FOR UPDATE",
         (id,),
     ).fetchall()
     fila = next((f for f in filas if f["id"] == id), None)
@@ -49,26 +51,16 @@ def cambiar_rol(id):
     fila, es_ultimo_admin = _bloquear(id)
     if es_ultimo_admin and rol != "admin":
         flash("No puedes quitar el último administrador. Nombra otro primero.", "bad")
-    else:
-        db.execute("UPDATE usuarios SET rol=%s, solicitud_voluntario_en=NULL WHERE id=%s", (rol, id))
+    elif fila["rol"] == "ciudadano" and rol != "ciudadano" and not fila["verificado_en"]:
+        flash(f"Falta verificar la identidad de {fila['nombre']}: debe pedir ser voluntario y enviar sus fotos.", "bad")
+    elif rol != fila["rol"]:
+        db.execute("UPDATE usuarios SET rol=%s WHERE id=%s", (rol, id))
+        identidad.descartar(id)
         auditar("cambiar rol", "usuario", id, {"rol": fila["rol"]}, {"rol": rol})
-        if rol != fila["rol"]:
-            avisar(f"Tu rol en ZonaCero ahora es {ROLES[rol].lower()}.", url_for("auth.cuenta"), [id])
+        avisar(f"Tu rol en ZonaCero ahora es {ROLES[rol].lower()}.", url_for("auth.cuenta"), [id])
         db.commit()
+        identidad.limpiar()
         flash(f"{fila['nombre']} ahora tiene el rol {ROLES[rol].lower()}.", "ok")
-    return redirect(url_for("admin.usuarios"))
-
-
-@bp.post("/usuarios/<int:id>/rechazar")
-@requiere("usuarios.gestionar")
-def rechazar_voluntario(id):
-    db = get_db()
-    fila, _ = _bloquear(id)
-    if fila["solicitud_voluntario_en"]:
-        db.execute("UPDATE usuarios SET solicitud_voluntario_en=NULL WHERE id=%s", (id,))
-        auditar("rechazar voluntariado", "usuario", id)
-        db.commit()
-        flash("Solicitud rechazada.", "ok")
     return redirect(url_for("admin.usuarios"))
 
 

@@ -50,13 +50,13 @@ def create_app(config=None):
     if produccion:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from . import admin, auth, avisos, cli, db, emergencias, familias, inventario, movimientos, permisos, util
+    from . import admin, auth, avisos, cli, db, emergencias, familias, identidad, inventario, movimientos, permisos, util
 
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
-    for modulo in (auth, admin, avisos, inventario, movimientos, familias, emergencias):
+    for modulo in (auth, admin, identidad, avisos, inventario, movimientos, familias, emergencias):
         app.register_blueprint(modulo.bp)
     avisos.init_app(app)
     cli.init_app(app)
@@ -66,7 +66,7 @@ def create_app(config=None):
         estado_vencimiento=util.estado_vencimiento, val=util.val, puede=permisos.puede, ROLES=permisos.ROLES,
         TIPOS=movimientos.TIPOS, ESTADOS=movimientos.ESTADOS, pendientes=movimientos.pendientes,
         EMERGENCIAS=emergencias, por_verificar=emergencias.por_verificar,
-        sin_leer=avisos.sin_leer, llave_publica=avisos.llave_publica,
+        solicitudes=identidad.solicitudes, sin_leer=avisos.sin_leer, llave_publica=avisos.llave_publica,
     )
     app.jinja_env.filters.update(num=util.num, hora=util.hora, hace=util.hace)
 
@@ -82,11 +82,22 @@ def create_app(config=None):
         resp.headers["Cache-Control"] = "no-cache"
         return resp
 
+    # Solo corre código propio: si alguien lograra meter un script en un texto, el navegador no lo ejecuta.
+    csp = (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'; "
+        f"img-src 'self' data: blob: https://tile.openstreetmap.org {app.config['SUPABASE_URL'].rstrip('/')}"
+    )
+
     @app.after_request
     def cabeceras(resp):
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"  # OpenStreetMap exige saber el sitio
+        resp.headers["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=()"
+        resp.headers["Content-Security-Policy"] = csp
+        if produccion:
+            resp.headers["Strict-Transport-Security"] = "max-age=31536000"
         if resp.mimetype == "text/html":
             resp.headers["Cache-Control"] = "no-store"  # celulares compartidos: nada queda en caché
         return resp
