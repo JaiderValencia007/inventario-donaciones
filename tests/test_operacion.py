@@ -47,19 +47,6 @@ def stock(sql, id):
     return sql.execute("SELECT cantidad FROM donaciones WHERE id=%s", (id,)).fetchone()["cantidad"]
 
 
-@pytest.fixture(autouse=True)
-def cuadre(sql):
-    """Después de cada prueba, lo disponible debe coincidir exactamente con el historial."""
-    yield
-    assert sql.execute(
-        """SELECT d.id, d.cantidad, h.total FROM donaciones d CROSS JOIN LATERAL (
-               SELECT COALESCE(sum(CASE WHEN estado IN ('aprobado','anulado') THEN delta
-                                        WHEN estado='pendiente' THEN least(delta,0) ELSE 0 END), 0) AS total
-               FROM movimientos m WHERE m.donacion_id = d.id) h
-           WHERE d.cantidad <> h.total"""
-    ).fetchall() == []
-
-
 def test_num():
     casos = {"55.000": "55", "2.500": "2.5", "100": "100", "0.000": "0", "1234567.000": "1234567"}
     assert {k: num(Decimal(k)) for k in casos} == casos

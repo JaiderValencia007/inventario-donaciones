@@ -14,7 +14,7 @@ from .util import form_value
 
 bp = Blueprint("auth", __name__)
 
-CONSENTIMIENTO = "2026-12"  # cambiar cuando cambie templates/privacidad.html
+CONSENTIMIENTO = "2026-12-b"  # cambiar cuando cambie templates/privacidad.html
 MIN_CLAVE = 10
 MAX_FALLOS = 5
 # Se compara contra esto si el correo no existe, para que la respuesta tarde lo mismo.
@@ -84,7 +84,7 @@ def destino_seguro(url):
 @bp.get("/")
 @requiere("cuenta")
 def inicio():
-    return redirect(url_for("inventario.donaciones" if puede("inventario.ver") else "auth.cuenta"))
+    return redirect(url_for("inventario.donaciones" if puede("inventario.ver") else "emergencias.mapa"))
 
 
 @bp.route("/entrar", methods=["GET", "POST"])

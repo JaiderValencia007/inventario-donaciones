@@ -6,15 +6,17 @@
 <title>{% block title %}ZonaCero{% endblock %} · Gestión de ayudas</title>
 <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% block head %}{% endblock %}
 </head>
 <body>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="{{ url_for('auth.inicio') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo ZonaCero"><span><b>Zona <em>Cero</em></b><small>Inventario de donaciones · Pampalinda</small></span></a>
+    <a class="brand" href="{{ url_for('auth.inicio') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo ZonaCero"><span><b>Zona <em>Cero</em></b><small>Ayuda y donaciones · Pampalinda</small></span></a>
     <nav>
       {% set bp = request.blueprint %}{% set ep = request.endpoint %}
       {% macro item(destino, texto, actual) %}<a href="{{ url_for(destino) }}" {% if actual %}aria-current="page"{% endif %}>{{ texto }}</a>{% endmacro %}
       {% if current_user.is_authenticated %}
+        <a href="{{ url_for('emergencias.mapa') }}" {% if bp == 'emergencias' %}aria-current="page"{% endif %}>Emergencias{% set v = por_verificar() %}{% if v %} <span class="badge" title="Por verificar">{{ v }}</span>{% endif %}</a>
         {% if puede('inventario.ver') %}{{ item('inventario.donaciones', 'Donaciones', bp == 'inventario') }}{% endif %}
         {% if puede('familias.ver') %}{{ item('familias.lista', 'Familias', bp == 'familias') }}{% endif %}
         {% if puede('movimientos.registrar') %}<a href="{{ url_for('movimientos.lista') }}" {% if bp == 'movimientos' %}aria-current="page"{% endif %}>{{ 'Movimientos' if puede('movimientos.ver_todos') else 'Mis registros' }}{% set n = pendientes() %}{% if n %} <span class="badge" title="Por aprobar">{{ n }}</span>{% endif %}</a>{% endif %}
@@ -40,5 +42,6 @@
 addEventListener('submit', e => { if (!e.defaultPrevented) setTimeout(() => e.target.querySelectorAll('button').forEach(b => b.disabled = true)) });
 addEventListener('pageshow', () => document.querySelectorAll('button:disabled').forEach(b => b.disabled = false));
 </script>
+{% block final %}{% endblock %}
 </body>
 </html>

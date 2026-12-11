@@ -19,6 +19,10 @@ PERMISOS = {
     "movimientos.aprobar": {"bodega", "admin"},
     "familias.ver": {"bodega", "coordinador", "admin"},
     "familias.editar": {"coordinador", "admin"},
+    "emergencias.ver": set(ROLES),  # incluye reportar
+    "emergencias.responder": {"voluntario", "bodega", "coordinador", "admin"},
+    "emergencias.gestionar": {"coordinador", "admin"},
+    "emergencias.despachar": {"bodega", "admin"},
     "usuarios.gestionar": {"admin"},
     "auditoria.ver": {"admin"},
 }

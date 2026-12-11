@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Emergencias{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">{% endblock %}
+{% block final %}<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script><script src="{{ url_for('static', filename='mapa.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Emergencias</h1><p class="sub">{{ {'cerradas': 'Ya se cerraron.', 'descartadas': 'Reportes descartados o duplicados.'}[ver] if ver else 'Activas en este momento. Se actualiza solo.' }}</p></div>
+  <a class="btn urgente" href="{{ url_for('emergencias.nueva') }}">Reportar emergencia</a>
+</div>
+{% include "_123.html" %}
+<p class="filtros">
+  <a href="{{ url_for('emergencias.mapa') }}" {% if not ver %}aria-current="page"{% endif %}>Activas</a>
+  <a href="{{ url_for('emergencias.mapa', ver='cerradas') }}" {% if ver == 'cerradas' %}aria-current="page"{% endif %}>Cerradas</a>
+  {% if puede('emergencias.gestionar') %}<a href="{{ url_for('emergencias.mapa', ver='descartadas') }}" {% if ver == 'descartadas' %}aria-current="page"{% endif %}>Descartadas</a>{% endif %}
+</p>
+<p class="msg warn" id="sin-conexion" hidden>Sin conexión: lo que ves puede estar desactualizado.</p>
+<div class="mapa-lista">
+  <div id="mapa" aria-label="Mapa de emergencias"></div>
+  <div>
+    <button type="button" class="ghost" id="cerca">Ver a qué distancia estoy</button>
+    <div id="lista" {% if not ver %}data-url="{{ url_for('emergencias.lista') }}"{% endif %}>{% include "_emergencias.html" %}</div>
+  </div>
+</div>
+{% endblock %}

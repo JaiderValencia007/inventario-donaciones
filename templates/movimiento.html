@@ -10,6 +10,7 @@
   <dt>Fecha</dt><dd>{{ m.fecha }}</dd>
   {% if m.documento %}<dt>Familia</dt><dd>{{ m.documento }} · {{ m.sector }}</dd>{% endif %}
   {% if m.persona %}<dt>{{ 'Entrega' if m.tipo == 'entrega' else 'Lo tiene' }}</dt><dd>{{ m.persona }}</dd>{% endif %}
+  {% if m.emergencia_id %}<dt>Emergencia</dt><dd><a href="{{ url_for('emergencias.detalle', id=m.emergencia_id) }}">#{{ m.emergencia_id }}</a></dd>{% endif %}
   {% if m.motivo %}<dt>Motivo</dt><dd>{{ m.motivo }}</dd>{% endif %}
   {% if m.refiere_a %}<dt>Corresponde a</dt><dd><a href="{{ url_for('movimientos.detalle', id=m.refiere_a) }}">Registro #{{ m.refiere_a }}</a></dd>{% endif %}
   {% if m.por_devolver is not none %}<dt>Por devolver</dt><dd>{{ m.por_devolver|num }} {{ m.unidad }}</dd>{% endif %}
@@ -33,12 +34,13 @@
 
 {% if m.estado == 'pendiente' and propio %}
 <h2>En espera</h2>
-<div class="card"><p>Otra persona debe aprobar este registro: nadie aprueba lo que registró.</p>
+<div class="card"><p>{{ 'El líder lo confirmará en la emergencia cuando llegue.' if m.emergencia_id else 'Otra persona debe aprobar este registro: nadie aprueba lo que registró.' }}</p>
   <form method="post" action="{{ url_for('movimientos.cancelar', id=m.id) }}" onsubmit="return confirm('¿Cancelar este registro?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Cancelar registro</button></form></div>
 {% elif m.estado == 'pendiente' and puede('movimientos.aprobar') %}
 <h2>Revisar</h2>
 <div class="card">
-  {% if not exige_foto or evidencias %}<form method="post" action="{{ url_for('movimientos.aprobar', id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Aprobar</button></form>
+  {% if m.emergencia_id %}<p>El líder confirma este despacho desde la emergencia, cuando llegue.</p>
+  {% elif not exige_foto or evidencias %}<form method="post" action="{{ url_for('movimientos.aprobar', id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Aprobar</button></form>
   {% else %}<p>Falta la foto de quien lo registró para poder aprobar.</p>{% endif %}
   <form class="form" method="post" action="{{ url_for('movimientos.rechazar', id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Motivo del rechazo<input name="motivo" required maxlength="300"></label>

@@ -20,6 +20,7 @@ TIPOS = {
     "devolucion": "Devolución",
     "perdida": "Daño o pérdida",
     "anulacion": "Anulación",
+    "despacho": "Despacho a emergencia",
 }
 ESTADOS = {  # texto, color
     "pendiente": ("Pendiente", "warn"),
@@ -33,7 +34,7 @@ DIAS_ENTREGA_RECIENTE = 15
 LIMITE = 200  # filas por lista
 
 CONSULTA = """
-    SELECT m.*, d.producto, d.unidad, f.documento, f.sector, r.nombre AS registro, a.nombre AS reviso,
+    SELECT m.*, n.emergencia_id, d.producto, d.unidad, f.documento, f.sector, r.nombre AS registro, a.nombre AS reviso,
            (SELECT count(*) FROM evidencias e WHERE e.movimiento_id = m.id) AS fotos,
            CASE WHEN m.tipo = 'prestamo' AND m.estado = 'aprobado' THEN m.cantidad - COALESCE(
                (SELECT sum(h.cantidad) FROM movimientos h WHERE h.refiere_a = m.id
@@ -43,6 +44,8 @@ CONSULTA = """
     LEFT JOIN familias f ON f.id = m.familia_id
     LEFT JOIN usuarios r ON r.id = m.registrado_por
     LEFT JOIN usuarios a ON a.id = m.resuelto_por
+    LEFT JOIN compromisos k ON k.movimiento_id = m.id
+    LEFT JOIN necesidades n ON n.id = k.necesidad_id
 """
 
 
@@ -57,13 +60,13 @@ def registrar(tipo, donacion_id, cantidad, signo, **extra):
         raise ValueError("La cantidad debe ser mayor que cero.")
     if lote["tipo"] == "equipo" and cantidad != int(cantidad):
         raise ValueError("Los equipos se cuentan por unidades completas.")
-    if tipo in ("entrega", "prestamo", "ajuste") and not lote["activo"]:
+    if tipo in ("entrega", "prestamo", "ajuste", "despacho") and not lote["activo"]:
         raise ValueError(f"La recepción de {lote['producto']} todavía no está aprobada.")
     if tipo == "entrega" and lote["tipo"] == "equipo":
         raise ValueError("Los equipos no se entregan: se prestan.")
     if tipo == "prestamo" and lote["tipo"] != "equipo":
         raise ValueError("Solo se prestan equipos.")
-    if tipo in ("entrega", "prestamo") and lote["fecha_vencimiento"] and lote["fecha_vencimiento"] < hoy():
+    if tipo in ("entrega", "prestamo", "despacho") and lote["fecha_vencimiento"] and lote["fecha_vencimiento"] < hoy():
         raise ValueError(f"{lote['producto']} está vencido y no se puede usar.")
     delta = signo * cantidad
     if delta < 0:
@@ -99,7 +102,7 @@ def _resolver(m, estado, motivo=None):
     db.execute("SELECT 1 FROM donaciones WHERE id=%s FOR UPDATE", (m["donacion_id"],))
     cambio = 0
     if estado == "aprobado":
-        if m["tipo"] in EXIGEN_FOTO and not db.execute("SELECT 1 FROM evidencias WHERE movimiento_id=%s LIMIT 1", (m["id"],)).fetchone():
+        if m["tipo"] in EXIGEN_FOTO and not m["emergencia_id"] and not db.execute("SELECT 1 FROM evidencias WHERE movimiento_id=%s LIMIT 1", (m["id"],)).fetchone():
             raise ValueError("No se puede aprobar sin una foto de evidencia.")
         cambio = max(m["delta"], 0)
         if m["tipo"] == "recepcion":
@@ -112,6 +115,7 @@ def _resolver(m, estado, motivo=None):
                 db.execute("UPDATE donaciones SET activo=FALSE WHERE id=%s", (m["donacion_id"],))
     else:
         cambio = max(-m["delta"], 0)  # se libera lo reservado
+        db.execute("UPDATE compromisos SET estado='cancelado', actualizado_en=now() WHERE movimiento_id=%s", (m["id"],))
     if cambio:
         db.execute("UPDATE donaciones SET cantidad = cantidad + %s WHERE id=%s", (cambio, m["donacion_id"]))
     db.execute(
@@ -121,13 +125,22 @@ def _resolver(m, estado, motivo=None):
     auditar(estado, "movimiento", m["id"], {"estado": "pendiente"}, {"estado": estado, "motivo": motivo})
 
 
+def confirmar_despacho(id):
+    """El líder de la emergencia confirma que llegó lo que bodega despachó. No hace commit."""
+    db = get_db()
+    db.execute("SELECT 1 FROM movimientos WHERE id=%s FOR UPDATE", (id,))
+    m = db.execute(CONSULTA + " WHERE m.id=%s", (id,)).fetchone()
+    _resolver(m, "aprobado")
+
+
 # ---------------------------------------------------------------- consultas
 def pendientes():
     """Cuántos movimientos puede revisar el usuario actual (para el menú)."""
     if not puede("movimientos.aprobar"):
         return 0
     return get_db().execute(
-        "SELECT count(*) AS n FROM movimientos WHERE estado='pendiente' AND registrado_por IS DISTINCT FROM %s", (current_user.id,)
+        "SELECT count(*) AS n FROM movimientos m WHERE estado='pendiente' AND registrado_por IS DISTINCT FROM %s"
+        " AND NOT EXISTS (SELECT 1 FROM compromisos k WHERE k.movimiento_id = m.id)", (current_user.id,)
     ).fetchone()["n"]
 
 
@@ -171,7 +184,7 @@ def detalle(id):
     relacionados = db.execute(CONSULTA + " WHERE m.refiere_a=%s ORDER BY m.id", (id,)).fetchall()
     return render_template(
         "movimiento.html", m=m, evidencias=evidencias, relacionados=relacionados,
-        propio=m["registrado_por"] == current_user.id, exige_foto=m["tipo"] in EXIGEN_FOTO, max_fotos=fotos.MAX_FOTOS,
+        propio=m["registrado_por"] == current_user.id, exige_foto=m["tipo"] in EXIGEN_FOTO and not m["emergencia_id"], max_fotos=fotos.MAX_FOTOS,
         anulable=m["estado"] == "aprobado" and m["tipo"] != "anulacion" and not any(r["estado"] in ("pendiente", "aprobado") for r in relacionados),
     )
 
@@ -206,7 +219,11 @@ def _accion(id, hacer, exito):
 @bp.post("/<int:id>/aprobar")
 @requiere("movimientos.aprobar")
 def aprobar(id):
-    return _accion(id, lambda m: _resolver(m, "aprobado"), "Aprobado.")
+    def hacer(m):
+        if m["emergencia_id"]:
+            raise ValueError("Este despacho lo confirma el líder en la emergencia.")
+        _resolver(m, "aprobado")
+    return _accion(id, hacer, "Aprobado.")
 
 
 @bp.post("/<int:id>/rechazar")

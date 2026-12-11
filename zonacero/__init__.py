@@ -44,13 +44,13 @@ def create_app(config=None):
     if produccion:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from . import admin, auth, cli, db, familias, inventario, movimientos, permisos, util
+    from . import admin, auth, cli, db, emergencias, familias, inventario, movimientos, permisos, util
 
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
-    for modulo in (auth, admin, inventario, movimientos, familias):
+    for modulo in (auth, admin, inventario, movimientos, familias, emergencias):
         app.register_blueprint(modulo.bp)
     cli.init_app(app)
 
@@ -58,8 +58,9 @@ def create_app(config=None):
     app.jinja_env.globals.update(
         estado_vencimiento=util.estado_vencimiento, val=util.val, puede=permisos.puede, ROLES=permisos.ROLES,
         TIPOS=movimientos.TIPOS, ESTADOS=movimientos.ESTADOS, pendientes=movimientos.pendientes,
+        EMERGENCIAS=emergencias, por_verificar=emergencias.por_verificar,
     )
-    app.jinja_env.filters.update(num=util.num, hora=util.hora)
+    app.jinja_env.filters.update(num=util.num, hora=util.hora, hace=util.hace)
 
     @app.get("/healthz")
     @permisos.publico
@@ -70,7 +71,7 @@ def create_app(config=None):
     def cabeceras(resp):
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
-        resp.headers["Referrer-Policy"] = "same-origin"
+        resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"  # OpenStreetMap exige saber el sitio
         if resp.mimetype == "text/html":
             resp.headers["Cache-Control"] = "no-store"  # celulares compartidos: nada queda en caché
         return resp

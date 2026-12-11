@@ -22,6 +22,18 @@ def hora(valor):
     return valor.astimezone(BOGOTA).strftime("%Y-%m-%d %H:%M") if valor else "—"
 
 
+def hace(valor):
+    """Hace 5 min, hace 3 h, hace 2 días."""
+    m = max(int((datetime.now(BOGOTA) - valor).total_seconds() // 60), 0)
+    if m < 1:
+        return "hace un momento"
+    if m < 60:
+        return f"hace {m} min"
+    if m < 1440:
+        return f"hace {m // 60} h"
+    return f"hace {m // 1440} día{'s' if m >= 2880 else ''}"
+
+
 def num(valor):
     """55.000 -> 55, 2.500 -> 2.5"""
     texto = f"{Decimal(str(valor)):f}"

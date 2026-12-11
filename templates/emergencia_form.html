@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}Reportar emergencia{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">{% endblock %}
+{% block final %}<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script><script src="{{ url_for('static', filename='mapa.js') }}"></script>{% endblock %}
+{% block content %}
+<h1>Reportar emergencia</h1>
+{% include "_123.html" %}
+<form class="card form" id="reportar" method="post" enctype="multipart/form-data" data-radio="{{ radio }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div>
+    <b>¿Dónde ocurre?</b>
+    <p class="sub" id="estado-ubicacion" role="status">Toca el mapa en el punto de la emergencia.</p>
+    <div id="mapa" class="chico" aria-label="Mapa para marcar el punto"></div>
+    <div class="actions" style="margin-top:8px"><button type="button" class="ghost" id="gps">Usar mi ubicación</button></div>
+  </div>
+  <input type="hidden" name="lat" value="{{ form.lat }}"><input type="hidden" name="lng" value="{{ form.lng }}"><input type="hidden" name="precision" value="{{ form.precision }}">
+  <div class="msg warn" id="aviso-cerca" {% if not form.lat %}hidden{% endif %}>
+    <p>Ya hay un reporte cerca. Ábrelo: puede ser la misma emergencia.</p>
+    {% for e in activas %}<a href="{{ url_for('emergencias.detalle', id=e.id) }}" target="_blank" class="cercana" hidden data-lat="{{ e.lat }}" data-lng="{{ e.lng }}" data-color="{{ EMERGENCIAS.GRAVEDADES[e.gravedad][1] }}" data-url="{{ url_for('emergencias.detalle', id=e.id) }}" data-titulo="{{ EMERGENCIAS.TIPOS[e.tipo] }}">{{ EMERGENCIAS.TIPOS[e.tipo] }} · {{ e.referencia }}</a>{% endfor %}
+    <label class="check"><input type="checkbox" name="confirmo" value="1"><span>Es otra emergencia</span></label>
+  </div>
+  <label>Dirección o punto de referencia<input name="referencia" required maxlength="200" value="{{ form.referencia }}" placeholder="Ej.: Calle 5 con 62, frente al parque"></label>
+  <div class="two">
+    <label>Qué ocurre<select name="tipo">{% for k, t in EMERGENCIAS.TIPOS.items() %}<option value="{{ k }}" {% if form.tipo == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Gravedad<select name="gravedad">{% for k, t in EMERGENCIAS.GRAVEDADES.items() %}<option value="{{ k }}" {% if (form.gravedad or 'media') == k %}selected{% endif %}>{{ t[0] }}</option>{% endfor %}</select></label>
+  </div>
+  <label>Descripción<textarea name="descripcion" required maxlength="1000" rows="3" placeholder="Qué pasó y qué se necesita">{{ form.descripcion }}</textarea></label>
+  <label>Personas afectadas (opcional)<input name="afectados" type="number" min="0" max="100000" step="1" value="{{ form.afectados }}"></label>
+  <label>Foto (opcional)<input name="fotos" type="file" accept="image/jpeg,image/png,image/webp"><small>No te arriesgues por tomarla. Evita rostros de heridos o menores.</small></label>
+  <div class="actions"><button class="urgente">Enviar reporte</button><a class="btn ghost" href="{{ url_for('emergencias.mapa') }}">Cancelar</a></div>
+</form>
+{% endblock %}
