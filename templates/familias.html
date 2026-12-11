@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% block title %}Familias{% endblock %}
 {% block content %}
-{% with titulo="Familias", subtitulo="Cada familia se identifica con el documento de su representante para evitar registros duplicados.", nuevo=url_for('familia_form'), boton="Nueva familia", buscar="Buscar por documento o sector" %}{% include "_list_head.html" %}{% endwith %}
+{% set editable = puede('familias.editar') %}
+{% with metodo="post", titulo="Familias", subtitulo="Cada familia se identifica con el documento de su representante para evitar registros duplicados.", nuevo=url_for('familias.familia_form'), boton="Nueva familia", buscar="Buscar por documento o sector" %}{% include "_list_head.html" %}{% endwith %}
 <div class="table">
 <table>
 <thead><tr><th>Documento</th><th>Sector</th><th class="r">Integrantes</th><th>Prioridad</th><th>Necesidad principal</th><th>Última entrega</th><th></th></tr></thead>
@@ -10,8 +11,8 @@
   <td data-l="Documento"><b>{{ r.documento }}</b></td><td data-l="Sector">{{ r.sector }}</td><td data-l="Integrantes" class="r">{{ r.integrantes }}</td>
   <td data-l="Prioridad">{{ r.prioridad }}</td><td data-l="Necesidad">{{ r.necesidad }}</td>
   <td data-l="Última entrega">{{ r.ultima_entrega or '—' }}</td>
-  <td class="act"><a href="{{ url_for('familia_form', doc=r.documento) }}">Editar</a>
-    <form method="post" action="{{ url_for('familia_eliminar', doc=r.documento) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este registro?')"><button class="link bad">Eliminar</button></form></td>
+  <td class="act">{% if editable %}<a href="{{ url_for('familias.familia_form', id=r.id) }}">Editar</a>
+    <form method="post" action="{{ url_for('familias.familia_eliminar', id=r.id) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este registro?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link bad">Eliminar</button></form>{% endif %}</td>
 </tr>
 {% else %}<tr><td colspan="7" class="empty">No hay familias{% if q %} que coincidan con «{{ q }}»{% endif %}.</td></tr>{% endfor %}
 </tbody></table></div>

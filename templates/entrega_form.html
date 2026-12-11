@@ -2,14 +2,14 @@
 {% block content %}
 <h1>{{ 'Editar entrega #' ~ id if id else 'Nueva entrega' }}</h1>
 {% if not familias or not donaciones %}<p class="msg warn">Para registrar una entrega necesitas al menos una familia y una donación vigente con existencias.</p>{% endif %}
-<form class="card form" method="post">
-  <label>Familia<select name="familia_doc" required>{% for f in familias %}<option value="{{ f.documento }}" {% if val(row,'familia_doc')==f.documento %}selected{% endif %}>{{ f.documento }} · {{ f.sector }} · {{ f.integrantes }} personas</option>{% endfor %}</select></label>
-  <label>Producto (ordenado por vencimiento)<select name="donacion_id" required>{% for d in donaciones %}<option value="{{ d.id }}" {% if val(row,'donacion_id')|string==d.id|string %}selected{% endif %}>{{ d.producto }} · quedan {{ '%g'|format(d.cantidad) }} {{ d.unidad }} · vence {{ d.fecha_vencimiento }}</option>{% endfor %}</select></label>
+<form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Familia<select name="familia_id" required>{% for f in familias %}<option value="{{ f.id }}" {% if val(row,'familia_id')|string==f.id|string %}selected{% endif %}>{{ f.documento }} · {{ f.sector }} · {{ f.integrantes }} personas</option>{% endfor %}</select></label>
+  <label>Producto (ordenado por vencimiento)<select name="donacion_id" required>{% for d in donaciones %}<option value="{{ d.id }}" {% if val(row,'donacion_id')|string==d.id|string %}selected{% endif %}>{{ d.producto }} · quedan {{ d.cantidad|num }} {{ d.unidad }} · vence {{ d.fecha_vencimiento }}</option>{% endfor %}</select></label>
   <div class="two">
     <label>Cantidad<input name="cantidad" type="number" min="0.01" step="any" required value="{{ val(row,'cantidad') }}"></label>
     <label>Fecha<input name="fecha" type="date" required value="{{ val(row,'fecha', hoy) }}"></label>
   </div>
   <label>Responsable de la entrega<input name="responsable" required value="{{ val(row,'responsable') }}" placeholder="Nombre del voluntario"></label>
-  <div class="actions"><button>Guardar</button><a class="btn ghost" href="{{ url_for('entregas') }}">Cancelar</a></div>
+  <div class="actions"><button>Guardar</button><a class="btn ghost" href="{{ url_for('entregas.lista') }}">Cancelar</a></div>
 </form>
 {% endblock %}

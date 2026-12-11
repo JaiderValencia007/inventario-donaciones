@@ -1,0 +1,90 @@
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
+
+from flask import request
+
+BOGOTA = ZoneInfo("America/Bogota")
+
+CATEGORIAS = ["Granos y abarrotes", "Frutas y verduras", "Lácteos y refrigerados", "Panadería", "Aseo"]
+UNIDADES = ["kg", "L", "und"]
+SECTORES = ["Pampalinda", "Cuarto de Legua", "El Refugio", "Santa Isabel", "Nápoles"]
+PRIORIDADES = ["Niños menores de 5 años", "Adulto mayor", "Persona con discapacidad", "Madre gestante", "Ninguna"]
+
+
+def hoy():
+    """Fecha en Colombia (el servidor corre en UTC)."""
+    return datetime.now(BOGOTA).date()
+
+
+def hora(valor):
+    return valor.astimezone(BOGOTA).strftime("%Y-%m-%d %H:%M") if valor else "—"
+
+
+def num(valor):
+    """55.000 -> 55, 2.500 -> 2.5"""
+    texto = f"{Decimal(str(valor)):f}"
+    return texto.rstrip("0").rstrip(".") if "." in texto else texto
+
+
+def estado_vencimiento(fecha_vencimiento):
+    dias = (fecha_vencimiento - hoy()).days
+    if dias < 0:
+        return "Vencido", "bad"
+    if dias == 0:
+        return "Vence hoy", "warn"
+    if dias <= 3:
+        return f"Vence en {dias} día{'s' if dias != 1 else ''}", "warn"
+    return "Vigente", "ok"
+
+
+def val(row, name, default=""):
+    """Valor de un campo, tanto si row es un registro de la BD como un formulario enviado."""
+    if row is None or name not in row.keys():
+        return default
+    v = row[name]
+    return num(v) if isinstance(v, Decimal) else v
+
+
+# ---------------------------------------------------------------- validación de formularios
+def numero(texto):
+    try:
+        n = Decimal(texto)
+    except InvalidOperation:
+        raise ValueError
+    if not n.is_finite() or abs(n) >= 10**9:
+        raise ValueError
+    return round(n, 3)
+
+
+def entero(texto):
+    n = int(texto)
+    if not 0 <= n < 2**31:
+        raise ValueError
+    return n
+
+
+def fecha(texto):
+    return date.fromisoformat(texto)
+
+
+def opcion(lista):
+    def cast(texto):
+        if texto not in lista:
+            raise ValueError
+        return texto
+    return cast
+
+
+def form_value(name, cast=str):
+    value = request.form.get(name, "").replace("\x00", "").strip()
+    if not value:
+        raise ValueError(f"El campo «{name.replace('_', ' ')}» es obligatorio.")
+    try:
+        return cast(value)
+    except ValueError:
+        raise ValueError(f"El campo «{name.replace('_', ' ')}» no es válido.")
+
+
+def buscado():
+    return request.values.get("q", "").replace("\x00", "").strip()

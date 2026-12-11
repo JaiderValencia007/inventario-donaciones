@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Usuarios{% endblock %}
+{% block content %}
+{% set editable = false %}
+{% with titulo="Usuarios", subtitulo="Las solicitudes de voluntariado aparecen primero.", buscar="Buscar por nombre o correo" %}{% include "_list_head.html" %}{% endwith %}
+<div class="table">
+<table>
+<thead><tr><th>Nombre</th><th>Contacto</th><th>Estado</th><th>Rol</th><th></th></tr></thead>
+<tbody>
+{% for u in rows %}
+<tr>
+  <td data-l="Nombre"><b>{{ u.nombre }}</b></td>
+  <td data-l="Contacto"><div>{{ u.email }}<br>{{ u.telefono or '' }}</div></td>
+  <td data-l="Estado">{% if not u.activo %}<span class="tag bad">Suspendido</span>{% elif u.solicitud_voluntario_en %}<span class="tag warn">Pide ser voluntario</span>{% else %}<span class="tag ok">Activo</span>{% endif %}</td>
+  <td data-l="Rol"><form class="inline" method="post" action="{{ url_for('admin.cambiar_rol', id=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="rol" aria-label="Rol de {{ u.nombre }}">{% for r, t in ROLES.items() %}<option value="{{ r }}" {% if r == u.rol %}selected{% endif %}>{{ t }}</option>{% endfor %}</select><button class="ghost">Guardar</button></form></td>
+  <td class="act">
+    {% if u.solicitud_voluntario_en %}
+    <form method="post" action="{{ url_for('admin.cambiar_rol', id=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="rol" value="voluntario"><button class="link">Aprobar</button></form>
+    <form method="post" action="{{ url_for('admin.rechazar_voluntario', id=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link bad">Rechazar</button></form>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin.enlace_clave', id=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">Enlace de contraseña</button></form>
+    <form method="post" action="{{ url_for('admin.cambiar_estado', id=u.id) }}" onsubmit="return confirm('¿Confirmas el cambio?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="activo" value="{{ 0 if u.activo else 1 }}"><button class="link{{ ' bad' if u.activo }}">{{ 'Suspender' if u.activo else 'Reactivar' }}</button></form>
+  </td>
+</tr>
+{% else %}<tr><td colspan="5" class="empty">No hay usuarios que coincidan.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

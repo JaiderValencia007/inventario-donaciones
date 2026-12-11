@@ -3,19 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}ZonaCero{% endblock %} · Inventario de donaciones</title>
+<title>{% block title %}ZonaCero{% endblock %} · Gestión de ayudas</title>
 <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="{{ url_for('donaciones') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo ZonaCero"><span><b>Zona <em>Cero</em></b><small>Inventario de donaciones · Pampalinda</small></span></a>
+    <a class="brand" href="{{ url_for('auth.inicio') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo ZonaCero"><span><b>Zona <em>Cero</em></b><small>Inventario de donaciones · Pampalinda</small></span></a>
     <nav>
-      {% set ep = request.endpoint or '' %}
-      <a href="{{ url_for('donaciones') }}" {% if ep.startswith('donacion') %}aria-current="page"{% endif %}>Donaciones</a>
-      <a href="{{ url_for('familias') }}" {% if ep.startswith('familia') %}aria-current="page"{% endif %}>Familias</a>
-      <a href="{{ url_for('entregas') }}" {% if ep.startswith('entrega') %}aria-current="page"{% endif %}>Entregas</a>
+      {% set bp = request.blueprint %}{% set ep = request.endpoint %}
+      {% macro item(destino, texto, actual) %}<a href="{{ url_for(destino) }}" {% if actual %}aria-current="page"{% endif %}>{{ texto }}</a>{% endmacro %}
+      {% if current_user.is_authenticated %}
+        {% if puede('inventario.ver') %}{{ item('inventario.donaciones', 'Donaciones', bp == 'inventario') }}{% endif %}
+        {% if puede('familias.ver') %}{{ item('familias.lista', 'Familias', bp == 'familias') }}{% endif %}
+        {% if puede('entregas.ver') %}{{ item('entregas.lista', 'Entregas', bp == 'entregas') }}{% endif %}
+        {% if puede('usuarios.gestionar') %}{{ item('admin.usuarios', 'Usuarios', bp == 'admin' and ep != 'admin.auditoria') }}{% endif %}
+        {% if puede('auditoria.ver') %}{{ item('admin.auditoria', 'Auditoría', ep == 'admin.auditoria') }}{% endif %}
+        {{ item('auth.cuenta', 'Mi cuenta', bp == 'auth') }}
+      {% else %}
+        {{ item('auth.login', 'Entrar', ep == 'auth.login') }}
+        {{ item('auth.registro', 'Crear cuenta', ep == 'auth.registro') }}
+      {% endif %}
     </nav>
   </div>
 </header>
@@ -25,6 +34,6 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
-<footer class="wrap">ZonaCero · Prototipo académico · Universidad Antonio José Camacho</footer>
+<footer class="wrap">ZonaCero · Universidad Antonio José Camacho · <a href="{{ url_for('auth.privacidad') }}">Tratamiento de datos</a></footer>
 </body>
 </html>

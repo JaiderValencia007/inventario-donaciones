@@ -4,11 +4,13 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    # 1 worker: el límite de registros por IP vive en memoria.
+    startCommand: flask --app app migrar && gunicorn app:app --workers 1 --threads 4
+    healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.7"
       - key: SECRET_KEY
         generateValue: true
-      - key: SEED_DEMO
-        value: "1"
+      - key: DATABASE_URL # Supabase > Connect > Session pooler
+        sync: false

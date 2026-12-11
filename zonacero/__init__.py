@@ -1,0 +1,77 @@
+"""ZonaCero · gestión de ayudas (Flask + Postgres)."""
+import os
+from datetime import timedelta
+
+from flask import Flask, render_template
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from flask_login import LoginManager, current_user
+from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+login_manager = LoginManager()
+csrf = CSRFProtect()
+limiter = Limiter(get_remote_address)
+
+ERRORES = {
+    400: "La página expiró o la solicitud no es válida. Vuelve atrás, recarga e intenta de nuevo.",
+    403: "Tu cuenta no tiene permiso para ver esto.",
+    404: "No encontramos lo que buscas.",
+    429: "Demasiados intentos. Espera un rato y vuelve a probar.",
+}
+
+
+def create_app(config=None):
+    app = Flask(__name__, template_folder="../templates", static_folder="../static")
+    produccion = "RENDER" in os.environ
+    app.config.update(
+        SECRET_KEY=os.environ["SECRET_KEY"] if produccion else os.environ.get("SECRET_KEY", "dev-zonacero"),
+        DATABASE_URL=os.environ["DATABASE_URL"] if produccion
+        else os.environ.get("DATABASE_URL", "postgresql://zonacero:zonacero@127.0.0.1:5433/zonacero"),
+        PRODUCCION=produccion,
+        SESSION_COOKIE_SECURE=produccion,
+        SESSION_COOKIE_SAMESITE="Lax",
+        PERMANENT_SESSION_LIFETIME=timedelta(days=14),
+        MAX_CONTENT_LENGTH=1024 * 1024,
+        WTF_CSRF_TIME_LIMIT=None,  # dura lo que la sesión
+        RATELIMIT_STORAGE_URI="memory://",
+    )
+    app.config.update(config or {})
+    if produccion:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+    from . import admin, auth, cli, db, entregas, familias, inventario, permisos, util
+
+    db.init_app(app)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    limiter.init_app(app)
+    for modulo in (auth, admin, inventario, familias, entregas):
+        app.register_blueprint(modulo.bp)
+    cli.init_app(app)
+
+    app.before_request(permisos.verificar_acceso)
+    app.jinja_env.globals.update(
+        estado_vencimiento=util.estado_vencimiento, val=util.val, puede=permisos.puede, ROLES=permisos.ROLES
+    )
+    app.jinja_env.filters.update(num=util.num, hora=util.hora)
+
+    @app.get("/healthz")
+    @permisos.publico
+    def healthz():
+        return "ok"
+
+    @app.after_request
+    def cabeceras(resp):
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["Referrer-Policy"] = "same-origin"
+        if resp.mimetype == "text/html":
+            resp.headers["Cache-Control"] = "no-store"  # celulares compartidos: nada queda en caché
+        return resp
+
+    for codigo, texto in ERRORES.items():
+        app.register_error_handler(
+            codigo, lambda _e, c=codigo, t=texto: (render_template("error.html", codigo=c, texto=t), c)
+        )
+    return app

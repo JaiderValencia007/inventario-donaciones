@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Auditoría{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Auditoría</h1><p class="sub">Todo lo que se ha hecho en el sistema, de lo más reciente a lo más antiguo.</p></div></div>
+<div class="table">
+<table>
+<thead><tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Cambios</th></tr></thead>
+<tbody>
+{% for a in rows %}
+<tr>
+  <td data-l="Fecha">{{ a.fecha|hora }}</td><td data-l="Quién">{{ a.nombre or 'Sistema' }}</td>
+  <td data-l="Acción">{{ a.accion }} · {{ a.entidad }}{% if a.entidad_id %} #{{ a.entidad_id }}{% endif %}</td>
+  <td data-l="Cambios"><div>{% set antes = a.antes or {} %}{% set despues = a.despues or {} %}
+    {% for k, v in (despues or antes).items() %}
+      {% if a.antes is none %}<div>{{ k }}: {{ v }}</div>
+      {% elif a.despues is none %}<div>{{ k }}: <s>{{ v }}</s></div>
+      {% elif antes.get(k) != v %}<div>{{ k }}: <s>{{ antes.get(k) }}</s> → {{ v }}</div>{% endif %}
+    {% endfor %}</div></td>
+</tr>
+{% else %}<tr><td colspan="4" class="empty">Todavía no hay registros.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="actions" style="margin-top:14px">
+  {% if pagina > 1 %}<a class="btn ghost" href="?p={{ pagina - 1 }}">← Más recientes</a>{% endif %}
+  {% if hay_mas %}<a class="btn ghost" href="?p={{ pagina + 1 }}">Más antiguos →</a>{% endif %}
+</div>
+{% endblock %}

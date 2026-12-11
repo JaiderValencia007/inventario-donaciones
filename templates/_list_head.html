@@ -1,5 +1,5 @@
 <div class="head">
   <div><h1>{{ titulo }}</h1><p class="sub">{{ subtitulo }}</p></div>
-  <a class="btn" href="{{ nuevo }}">+ {{ boton }}</a>
+  {% if editable %}<a class="btn" href="{{ nuevo }}">+ {{ boton }}</a>{% endif %}
 </div>
-<form class="search" method="get"><input type="search" name="q" value="{{ q }}" placeholder="{{ buscar }}" aria-label="Buscar"><button class="ghost">Buscar</button>{% if q %}<a href="?">Limpiar</a>{% endif %}</form>
+<form class="search" method="{{ metodo or 'get' }}">{% if metodo %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}<input type="search" name="q" value="{{ q }}" placeholder="{{ buscar }}" aria-label="Buscar"><button class="ghost">Buscar</button>{% if q %}<a href="?">Limpiar</a>{% endif %}</form>

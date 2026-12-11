@@ -62,3 +62,12 @@ footer.wrap{color:var(--soft);font-size:13px;padding-bottom:28px}
  td.act{justify-content:flex-end;padding-top:8px}
  td.empty{display:block}
 }
+label small,.form>small{font-weight:400;color:var(--soft)}
+label.check{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+label.check input{width:20px;height:20px;flex:none;margin:1px 0 0}
+.inline{display:flex;gap:8px}
+.card+.card{margin-top:14px}
+.act form{margin-left:10px}
+button.link{color:var(--leaf)}
+footer a{color:inherit}
+@media(max-width:640px){td.act{flex-wrap:wrap}td::before{flex:none}td:not([data-l])::before{content:none}}
