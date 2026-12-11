@@ -4,7 +4,7 @@ from datetime import timedelta
 from flask import render_template
 from flask_login import current_user
 
-from . import emergencias, identidad, movimientos
+from . import certificados, emergencias, identidad, movimientos
 from .db import get_db
 from .permisos import puede
 from .util import hoy
@@ -14,15 +14,9 @@ DIAS_POR_VENCER = 7
 FRACCION_STOCK_BAJO = 0.2
 
 
-def mostrar():
-    db = get_db()
-    por_vencer = db.execute(
-        """SELECT * FROM donaciones WHERE activo AND cantidad > 0 AND fecha_vencimiento <= %s
-           ORDER BY fecha_vencimiento, producto LIMIT 20""",
-        (hoy() + timedelta(days=DIAS_POR_VENCER),),
-    ).fetchall()
+def stock_bajo():
     # Suma los lotes con el mismo nombre y cuenta solo lo que todavía se puede usar.
-    stock_bajo = db.execute(
+    return get_db().execute(
         """SELECT min(d.producto) AS producto, d.unidad,
                   sum(CASE WHEN d.fecha_vencimiento < %(hoy)s THEN 0 ELSE d.cantidad END) AS disponible
            FROM donaciones d
@@ -32,6 +26,15 @@ def mostrar():
            HAVING sum(CASE WHEN d.fecha_vencimiento < %(hoy)s THEN 0 ELSE d.cantidad END) <= %(f)s * sum(r.total)
            ORDER BY 3, 1 LIMIT 20""",
         {"hoy": hoy(), "f": FRACCION_STOCK_BAJO},
+    ).fetchall()
+
+
+def mostrar():
+    db = get_db()
+    por_vencer = db.execute(
+        """SELECT * FROM donaciones WHERE activo AND cantidad > 0 AND fecha_vencimiento <= %s
+           ORDER BY fecha_vencimiento, producto LIMIT 20""",
+        (hoy() + timedelta(days=DIAS_POR_VENCER),),
     ).fetchall()
     prestamos = db.execute(
         f"SELECT * FROM ({movimientos.CONSULTA}) x WHERE por_devolver > 0 ORDER BY fecha LIMIT 20"
@@ -44,7 +47,7 @@ def mostrar():
     ).fetchall()
     return render_template(
         "panel.html", emergencias=emergencias.listar_activas()[:5], por_aprobar=movimientos.pendientes(),
-        sin_verificar=emergencias.por_verificar(), por_vencer=por_vencer, stock_bajo=stock_bajo, prestamos=prestamos,
+        sin_verificar=emergencias.por_verificar(), por_vencer=por_vencer, stock_bajo=stock_bajo(), certificados=certificados.por_revisar(), prestamos=prestamos,
         por_revisar=identidad.solicitudes(), presencia=emergencias.mi_presencia(), compromisos=compromisos,
     )
 

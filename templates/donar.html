@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Qué donar hoy{% endblock %}
+{% block head %}<meta name="description" content="Qué hace falta hoy, qué no llevar y dónde entregar tu donación."><meta property="og:title" content="Qué donar hoy · ZonaCero"><meta property="og:description" content="Qué hace falta hoy, qué no llevar y dónde entregar tu donación.">{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Qué donar hoy</h1><p class="sub">{{ 'Actualizado ' ~ (punto.actualizado_en|hace) ~ '.' if punto else 'Qué hace falta y dónde entregarlo.' }}</p></div>
+  {% if puede('donar.editar') %}<a class="btn ghost" href="{{ url_for('donar.editar') }}">Cambiar esta página</a>{% endif %}
+</div>
+{% if not punto or not punto.recibiendo %}<p class="msg warn">En este momento no estamos recibiendo donaciones.</p>
+{% else %}
+{% if vieja %}<p class="msg warn">Esta lista no se actualiza hace varios días. {{ 'Llama antes de ir.' if punto.telefono else 'Puede haber cambiado.' }}</p>{% endif %}
+<section class="card lugar">
+  <h2>Dónde entregarlo</h2>
+  <p><b>{{ punto.lugar }}</b><br>{{ punto.horario }}</p>
+  <div class="actions"><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query={{ punto.lugar|urlencode }}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+    {% if punto.telefono %}<a class="btn ghost" href="tel:{{ punto.telefono|replace(' ', '') }}">Llamar</a>{% endif %}
+    <a class="btn ghost" href="https://wa.me/?text={{ ('Mira qué hace falta donar hoy: ' ~ url_for('donar.ver', _external=True))|urlencode }}" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a></div>
+</section>
+<div class="panel donar">
+  {% if lista.urgente %}<section class="card urge"><h2>Lo más urgente</h2><ul>{% for x in lista.urgente %}<li>{{ x.producto }}</li>{% endfor %}</ul></section>{% endif %}
+  {% if lista.sirve %}<section class="card"><h2>También sirve</h2><ul>{% for x in lista.sirve %}<li>{{ x.producto }}</li>{% endfor %}</ul></section>{% endif %}
+  {% if not lista.urgente and not lista.sirve %}<section class="card"><h2>Qué hace falta</h2><p class="sub">Todavía no hay una lista.{{ ' Llama antes de ir.' if punto.telefono }}</p></section>{% endif %}
+  {% if lista.suficiente or punto.no_llevar %}<section class="card"><h2>Por favor, no lleves</h2><ul>{% for x in lista.suficiente %}<li>{{ x.producto }} <small class="sub">(ya hay suficiente)</small></li>{% endfor %}{% for x in punto.no_llevar.splitlines() if x.strip() %}<li>{{ x.strip() }}</li>{% endfor %}</ul></section>{% endif %}
+</div>
+{% endif %}
+<p class="sub" style="margin-top:18px">En esta página no recibimos dinero.</p>
+{% endblock %}

@@ -14,6 +14,9 @@ ESPERADO = {
     "/emergencias": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
     "/emergencias/nueva": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
     "/emergencias/zona": {"voluntario", "bodega", "coordinador", "admin"},
+    "/certificados": {"voluntario", "bodega", "coordinador", "admin"},
+    "/certificados/revisar": {"coordinador", "admin"},
+    "/donar/editar": {"bodega", "coordinador", "admin"},
     "/donaciones": {"voluntario", "bodega", "coordinador", "admin"},
     "/donaciones/nueva": {"voluntario", "bodega", "coordinador", "admin"},
     "/movimientos": {"voluntario", "bodega", "coordinador", "admin"},
@@ -58,7 +61,7 @@ def test_sin_sesion_todo_lleva_al_login(app, sql):
 
 def test_publicas(app, sql):
     c = app.test_client()
-    for url in ("/entrar", "/registro", "/privacidad", "/healthz", "/static/style.css", "/sw.js", "/static/manifest.webmanifest", "/static/sin-conexion.html"):
+    for url in ("/entrar", "/registro", "/privacidad", "/donar", "/healthz", "/static/style.css", "/sw.js", "/static/manifest.webmanifest", "/static/sin-conexion.html"):
         assert c.get(url).status_code == 200, url
 
 

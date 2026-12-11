@@ -23,6 +23,8 @@ PERMISOS = {
     "emergencias.responder": {"voluntario", "bodega", "coordinador", "admin"},
     "emergencias.gestionar": {"coordinador", "admin"},
     "emergencias.despachar": {"bodega", "admin"},
+    "donar.editar": {"bodega", "coordinador", "admin"},
+    "certificados.revisar": {"coordinador", "admin"},
     "usuarios.gestionar": {"admin"},
     "auditoria.ver": {"admin"},
 }

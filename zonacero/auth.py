@@ -15,7 +15,7 @@ from .util import form_value
 
 bp = Blueprint("auth", __name__)
 
-CONSENTIMIENTO = "2026-12-f"  # cambiar cuando cambie templates/privacidad.html
+CONSENTIMIENTO = "2026-12-g"  # cambiar cuando cambie templates/privacidad.html
 MIN_CLAVE = 10
 MAX_FALLOS = 5
 # Se compara contra esto si el correo no existe, para que la respuesta tarde lo mismo.

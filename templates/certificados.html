@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_foto.html" import foto %}{% block title %}Mis certificados{% endblock %}
+{% block final %}<script src="{{ url_for('static', filename='pasos.js') }}"></script>{% endblock %}
+{% block content %}
+<h1>Mis certificados</h1>
+<p class="sub">Muestran en qué puedes ayudar. Son opcionales.</p>
+<div class="card" style="margin-top:14px">
+{% for c in rows %}{% set vencido = c.vence and c.vence < hoy %}<div class="fila item"><span><b>{{ c.tipo }}</b> · {{ c.entidad }}<br><small class="sub">{{ ('Venció: ' if vencido else 'Vence: ') ~ (c.vence|dia) if c.vence else 'No vence' }}</small></span>
+  <span class="acciones"><span class="tag {{ 'warn' if c.estado == 'pendiente' else ('bad' if vencido else ('warn' if c.vence and c.vence <= pronto else 'ok')) }}">{{ 'En revisión' if c.estado == 'pendiente' else ('Vencido' if vencido else ('Por vencer' if c.vence and c.vence <= pronto else 'Vigente')) }}</span>
+  <form method="post" action="{{ url_for('certificados.quitar', id=c.id) }}" data-confirmar="¿Quitar este certificado?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link bad">Quitar</button></form></span></div>
+{% else %}<p class="sub">No tienes certificados.</p>{% endfor %}
+</div>
+<form class="card form" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2 style="margin:0">Agregar uno</h2>
+  <label>De qué es<select name="tipo">{% for t in tipos %}<option {% if request.form.tipo == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  <label>Quién lo dio<input name="entidad" required maxlength="100" value="{{ request.form.entidad }}" placeholder="Ej.: Cruz Roja, SENA, universidad"></label>
+  <label>Vence el<input name="vence" type="date" min="{{ hoy }}" value="{{ request.form.vence }}" data-salvo="no_vence"></label>
+  <label class="check"><input type="checkbox" name="no_vence" value="1" {% if request.form.no_vence %}checked{% endif %}><span>No tiene fecha de vencimiento</span></label>
+  {{ foto('foto', 'Foto del certificado', 'La borramos cuando lo revisen.') }}
+  <div class="actions"><button>Enviar</button><a class="btn ghost" href="{{ url_for('auth.cuenta') }}">Volver</a></div>
+</form>
+{% endblock %}

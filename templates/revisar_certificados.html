@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Certificados{% endblock %}
+{% block content %}
+<h1>Certificados por revisar</h1>
+<p class="sub">Comprueba que el nombre, el curso y la fecha coincidan. Al responder, la foto se borra.</p>
+{% for c in rows %}
+<section class="card" style="margin-top:14px">
+  <b>{{ c.nombre }}</b><p class="sub">{{ c.tipo }} · {{ c.entidad }} · {{ 'vence ' ~ (c.vence|dia) if c.vence else 'no vence' }}{% if c.telefono %} · <a class="toque" href="tel:{{ c.telefono }}">{{ c.telefono }}</a>{% endif %}</p>
+  <div class="identidad"><a href="{{ url_for('certificados.foto', id=c.id) }}" target="_blank"><img src="{{ url_for('certificados.foto', id=c.id) }}" alt="Foto del certificado" loading="lazy"></a></div>
+  <form method="post" style="margin-top:12px" action="{{ url_for('certificados.resolver', id=c.id) }}" data-confirmar="¿Aprobar este certificado de {{ c.nombre }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="decision" value="aprobar"><button>Aprobar</button></form>
+  <details><summary>Rechazar</summary><form class="form" method="post" action="{{ url_for('certificados.resolver', id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="decision" value="rechazar">
+    <label>Motivo<input name="motivo" required maxlength="300" placeholder="Ej.: la foto está borrosa"></label><div class="actions"><button class="ghost">Rechazar</button></div></form></details>
+</section>
+{% else %}<p class="card empty">No hay certificados por revisar.</p>{% endfor %}
+{% endblock %}

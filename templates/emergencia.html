@@ -2,6 +2,7 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">{% endblock %}
 {% block final %}<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script><script src="{{ url_for('static', filename='mapa.js') }}"></script>{% endblock %}
 {% block content %}
+{% macro ver_sellos(uid) %}{% for t in sellos.get(uid, []) %} <span class="tag info">{{ t }}</span>{% endfor %}{% endmacro %}
 {% set g = EMERGENCIAS.GRAVEDADES[e.gravedad] %}{% set s = EMERGENCIAS.ESTADOS[e.estado] %}
 <p class="msg warn" id="novedades" hidden data-url="{{ url_for('emergencias.version', id=e.id) }}" data-version="{{ version }}">Hay novedades en esta emergencia. <a href="">Actualizar</a></p>
 <div class="head">
@@ -29,7 +30,7 @@
 
   {% for c in n.compromisos %}
   <div class="compromiso">
-    <span>{{ 'Bodega' if c.movimiento_id else c.nombre }}: {{ (c.recibida or c.cantidad)|num }} {{ n.unidad }}
+    <span>{{ 'Bodega' if c.movimiento_id else c.nombre }}{% if not c.movimiento_id %}{{ ver_sellos(c.usuario_id) }}{% endif %}: {{ (c.recibida or c.cantidad)|num }} {{ n.unidad }}
       <span class="tag {{ 'ok' if c.estado == 'recibido' else ('warn' if c.vivo else 'bad') }}">{{ 'Recibido' if c.estado == 'recibido' else ('Venció' if not c.vivo else ('En camino' if c.estado == 'en_camino' else 'Comprometido')) }}</span>
       {% if c.recibida and c.recibida < c.cantidad %}<small class="sub">de {{ c.cantidad|num }}</small>{% endif %}
       {% if dirige and not c.movimiento_id and c.estado != 'recibido' and c.telefono %}<a class="toque" href="tel:{{ c.telefono }}">Llamar</a>{% endif %}</span>
@@ -67,7 +68,7 @@
 {% endif %}
 
 {% if presentes %}<h2>En el punto ahora: {{ presentes|length }}</h2>
-<div class="card presentes">{% for p in presentes %}<div class="fila"><span><b>{{ p.nombre }}</b> · desde {{ p.llegada_en|hora }}{% if p.sin_novedad %} <span class="tag bad">Sin novedad {{ p.visto_en|hace }}</span>{% endif %}</span>
+<div class="card presentes">{% for p in presentes %}<div class="fila"><span><b>{{ p.nombre }}</b> · desde {{ p.llegada_en|hora }}{{ ver_sellos(p.usuario_id) }}{% if p.sin_novedad %} <span class="tag bad">Sin novedad {{ p.visto_en|hace }}</span>{% endif %}</span>
   {% if dirige and p.usuario_id != current_user.id %}<span class="acciones">{% if p.telefono %}<a class="toque" href="tel:{{ p.telefono }}">Llamar</a>{% endif %}<form method="post" action="{{ url_for('emergencias.sali', id=e.id) }}" data-confirmar="¿Confirmas que {{ p.nombre }} ya salió?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="usuario" value="{{ p.usuario_id }}"><button class="ghost">Ya salió</button></form></span>{% endif %}</div>{% endfor %}</div>{% endif %}
 
 <h2>Dónde es</h2>
@@ -105,7 +106,7 @@
   <div class="actions">{% for k, t in cambios.items() %}<form method="post" action="{{ url_for('emergencias.cambiar_estado', id=e.id) }}" {% if k in ('cerrada', 'descartada', 'duplicada') %}data-confirmar="¿Confirmas: {{ t }}?"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="estado" value="{{ k }}"><button {% if not loop.first %}class="ghost"{% endif %}>{{ t }}</button></form>{% endfor %}
     <form method="post" action="{{ url_for('emergencias.restringir', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="valor" value="{{ 0 if e.restringida else 1 }}"><button class="ghost">{{ 'Abrir a voluntarios' if e.restringida else 'Solo personal autorizado' }}</button></form>
     {% if abierta and not e.restringida and not e.ampliada_en %}<form method="post" action="{{ url_for('emergencias.ampliar', id=e.id) }}" data-confirmar="¿Avisar también a los voluntarios de otras zonas?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Avisar a todos los voluntarios</button></form>{% endif %}</div>
-  {% if abierta %}<form class="inline" method="post" action="{{ url_for('emergencias.nombrar_lider', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="lider" aria-label="Líder del punto">{% for u in lideres %}<option value="{{ u.id }}" {% if u.id == e.lider_id %}selected{% endif %}>{{ u.nombre }}</option>{% endfor %}</select><button class="ghost">Nombrar líder</button></form>{% endif %}
+  {% if abierta %}<form class="inline" method="post" action="{{ url_for('emergencias.nombrar_lider', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="lider" aria-label="Líder del punto">{% for u in lideres %}<option value="{{ u.id }}" {% if u.id == e.lider_id %}selected{% endif %}>{{ u.nombre }}{% if sellos.get(u.id) %} ({{ sellos[u.id]|join(', ')|lower }}){% endif %}</option>{% endfor %}</select><button class="ghost">Nombrar líder</button></form>{% endif %}
 </div>
 {% endif %}
 

@@ -10,6 +10,7 @@
   <a class="btn" href="{{ url_for('identidad.solicitar') }}">{{ 'Ver mi solicitud' if current_user.solicitud_voluntario_en else 'Quiero ser voluntario' }}</a>
 </div>
 {% endif %}
+{% if puede('emergencias.responder') %}<div class="card"><b>Mis certificados</b><p class="sub">Primeros auxilios, rescate y otros cursos.</p><a class="btn ghost" style="margin-top:12px" href="{{ url_for('certificados.mios') }}">Ver o agregar</a></div>{% endif %}
 <div class="card">
   <b>Doble ingreso</b>
   {% if current_user.doble %}<p class="sub">Activado. Al entrar te pedimos un código de tu celular.</p>

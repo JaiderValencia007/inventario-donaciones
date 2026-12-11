@@ -7,7 +7,7 @@ from .permisos import requiere
 from .util import CATEGORIAS, CON_VENCIMIENTO, UNIDADES, buscado, fecha, form_value, hoy, numero, opcion
 
 bp = Blueprint("inventario", __name__, url_prefix="/donaciones")
-CLASES = {"consumible": "Se entrega (alimentos, vendas, sueros…)", "equipo": "Se presta y se devuelve (camillas, linternas…)"}
+CLASES = ["consumible", "equipo"]  # lo que se entrega y lo que se presta
 
 
 @bp.get("")
@@ -39,8 +39,8 @@ def _datos():
     data = {
         "producto": form_value("producto"),
         "categoria": form_value("categoria", opcion(CATEGORIAS)),
-        "donante": form_value("donante"),
-        "fecha_recepcion": form_value("fecha_recepcion", fecha),
+        "donante": request.form.get("donante", "").replace("\x00", "").strip()[:100] or "Anónimo",
+        "fecha_recepcion": form_value("fecha_recepcion", fecha) if request.form.get("fecha_recepcion") else hoy(),
         "fecha_vencimiento": form_value("fecha_vencimiento", fecha) if request.form.get("fecha_vencimiento", "").strip() else None,
     }
     if data["fecha_recepcion"] > hoy():
@@ -56,7 +56,7 @@ def recepcion():
     db = get_db()
     if request.method == "POST":
         try:
-            data = _datos() | {"tipo": form_value("tipo", opcion(CLASES)), "unidad": form_value("unidad", opcion(UNIDADES))}
+            data = _datos() | {"tipo": form_value("tipo", opcion(CLASES)) if request.form.get("tipo") else "consumible", "unidad": form_value("unidad", opcion(UNIDADES))}
             cantidad = form_value("cantidad", numero)
             imagenes = fotos.leer_fotos()
             if not imagenes:
@@ -77,9 +77,11 @@ def recepcion():
         except ValueError as e:
             db.rollback()
             flash(str(e), "bad")
+    conocidos = db.execute(
+        "SELECT DISTINCT ON (lower(producto)) producto,categoria,unidad,tipo FROM donaciones WHERE activo ORDER BY lower(producto), id DESC"
+    ).fetchall()
     return render_template(
-        "donacion_form.html", row=request.form, id=None, categorias=CATEGORIAS, unidades=UNIDADES, clases=CLASES,
-        hoy=hoy(), max_fotos=fotos.MAX_FOTOS,
+        "recepcion.html", row=request.form, categorias=CATEGORIAS, vencen=CON_VENCIMIENTO, unidades=UNIDADES, productos=conocidos, hoy=hoy(),
     )
 
 

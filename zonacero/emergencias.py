@@ -8,7 +8,7 @@ import psycopg
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
 
-from . import fotos, movimientos
+from . import certificados, fotos, movimientos
 from .avisos import avisar
 from .db import auditar, get_db
 from .permisos import PERMISOS, puede, requiere
@@ -218,6 +218,7 @@ def revisar_pendientes():
             else:
                 avisar(f"{p['persona']} no ha dicho que está bien hace más de una hora, en {p['referencia']}. Llama para confirmar.", _url(p["id"]),
                        [p["lider_id"]] if p["lider_id"] != p["usuario_id"] else [], PERMISOS["emergencias.gestionar"], incluir_actor=True)
+    certificados.avisar_vencimientos()
     db.commit()
 
 
@@ -309,7 +310,7 @@ def detalle(id):
         cambios=CAMBIOS[e["estado"]] if puede("emergencias.gestionar") else {}, unidades=UNIDADES,
         productos=sorted({d["producto"] for d in lotes}), version=_version(id),
         ayudaron=sorted({c["nombre"] for c in compromisos if c["estado"] == "recibido"} | {p["nombre"] for p in presentes if p["salida_en"]}),
-        presentes=[p for p in presentes if p["salida_en"] is None], responde=responde,
+        presentes=[p for p in presentes if p["salida_en"] is None], responde=responde, sellos=certificados.vigentes() if responde else {},
         bloqueado=e["restringida"] and current_user.rol == "voluntario" and not _dirige(e),
     )
 

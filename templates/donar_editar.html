@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block title %}Cambiar «Qué donar hoy»{% endblock %}
+{% block content %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+<div class="head">
+  <div><h1>Qué donar hoy</h1><p class="sub">Cualquier persona puede ver esta página, sin cuenta.</p></div>
+  <div class="actions"><a class="btn ghost" href="{{ url_for('donar.ver') }}">Ver la página</a>
+  {% if punto %}<form method="post" action="{{ url_for('donar.confirmar') }}">{{ csrf() }}<button class="ghost">Todo sigue igual</button></form>{% endif %}</div>
+</div>
+<section class="card">
+  <h2 style="margin-top:0">La lista</h2>
+  {% for x in lista %}<div class="fila item"><b>{{ x.producto }}</b>
+    <form class="inline" method="post" action="{{ url_for('donar.cambiar', id=x.id) }}">{{ csrf() }}<select name="nivel" aria-label="{{ x.producto }}">{% for k, t in niveles.items() %}<option value="{{ k }}" {% if k == x.nivel %}selected{% endif %}>{{ t }}</option>{% endfor %}<option value="quitar">Quitar de la lista</option></select><button class="ghost">Guardar</button></form></div>
+  {% else %}<p class="sub">Todavía no hay nada en la lista.</p>{% endfor %}
+  <form class="form" method="post" action="{{ url_for('donar.agregar') }}">{{ csrf() }}
+    <div class="two">
+      <label>Agregar<input name="producto" required maxlength="80" placeholder="Ej.: Arroz, pañales, cobijas"></label>
+      <label>¿Hace falta?<select name="nivel">{% for k, t in niveles.items() %}<option value="{{ k }}">{{ t }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="actions"><button>Agregar</button></div>
+  </form>
+  {% if ideas %}<p style="margin-bottom:8px"><b>Sugerencias</b><br><span class="sub">Se están acabando o las piden en una emergencia.</span></p>
+  <div class="actions">{% for i in ideas %}<form method="post" action="{{ url_for('donar.agregar') }}">{{ csrf() }}<input type="hidden" name="producto" value="{{ i }}"><input type="hidden" name="nivel" value="urgente"><button class="ghost">+ {{ i }}</button></form>{% endfor %}</div>{% endif %}
+</section>
+<form class="card form" method="post">{{ csrf() }}
+  <h2 style="margin:0">Punto de entrega</h2>
+  <label class="check"><input type="checkbox" name="recibiendo" value="1" {% if punto and punto.recibiendo in (true, '1') %}checked{% endif %}><span>Estamos recibiendo donaciones</span></label>
+  <label>Dirección<input name="lugar" maxlength="200" value="{{ val(punto,'lugar') }}" placeholder="Ej.: Salón comunal, Calle 5 con 62"></label>
+  <label>Horario<input name="horario" maxlength="200" value="{{ val(punto,'horario') }}" placeholder="Ej.: Lunes a sábado, 8 a. m. a 5 p. m."></label>
+  <label>Teléfono público (opcional)<input name="telefono" type="tel" maxlength="30" value="{{ val(punto,'telefono') }}"></label>
+  <label>Qué no deben llevar<textarea name="no_llevar" rows="4" maxlength="1000">{{ val(punto, 'no_llevar') if punto else no_llevar }}</textarea><small>Una cosa por renglón.</small></label>
+  <div class="actions"><button>Publicar</button></div>
+</form>
+{% endblock %}

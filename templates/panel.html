@@ -12,6 +12,7 @@
 <p class="msg ok" id="invitar-avisos" hidden>Entérate de las emergencias aunque la app esté cerrada. <a href="{{ url_for('avisos.lista') }}">Activar avisos</a></p>
 {% if sin_verificar %}<p class="msg bad"><a href="{{ url_for('emergencias.mapa') }}">{{ sin_verificar }} emergencia{{ 's' if sin_verificar != 1 }} por verificar</a></p>{% endif %}
 {% if por_revisar %}<p class="msg warn"><a href="{{ url_for('admin.usuarios') }}">{{ por_revisar }} {{ 'personas quieren ser voluntarias' if por_revisar != 1 else 'persona quiere ser voluntaria' }}</a></p>{% endif %}
+{% if certificados %}<p class="msg warn"><a href="{{ url_for('certificados.lista') }}">{{ certificados }} certificado{{ 's' if certificados != 1 }} por revisar</a></p>{% endif %}
 {% if por_aprobar %}<p class="msg warn"><a href="{{ url_for('movimientos.lista', estado='pendiente') }}">{{ por_aprobar }} registro{{ 's' if por_aprobar != 1 }} por aprobar</a></p>{% endif %}
 <div class="panel">
   <section class="card"><h2>Emergencias activas</h2>
