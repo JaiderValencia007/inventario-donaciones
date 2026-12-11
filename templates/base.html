@@ -16,25 +16,25 @@
   <div class="wrap bar">
     <a class="brand" href="{{ url_for('auth.inicio') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo ZonaCero"><span><b>Zona <em>Cero</em></b><small>Ayuda y donaciones · Pampalinda</small></span></a>
     <nav{% if current_user.is_authenticated %} class="abajo"{% endif %}>
-      {% set bp = request.blueprint %}{% set ep = request.endpoint %}
+      {% set menu_bp = request.blueprint %}{% set menu_ep = request.endpoint %}
       {% macro item(destino, texto, actual) %}<a href="{{ url_for(destino) }}" {% if actual %}aria-current="page"{% endif %}>{{ texto }}</a>{% endmacro %}
       {% if current_user.is_authenticated %}
-        {{ item('auth.inicio', 'Inicio', ep == 'auth.inicio') }}
-        <a href="{{ url_for('emergencias.mapa') }}" {% if bp == 'emergencias' %}aria-current="page"{% endif %}>Emergencias{% set v = por_verificar() %}{% if v %} <span class="badge" title="Por verificar">{{ v }}</span>{% endif %}</a>
-        {% if puede('inventario.ver') %}{{ item('inventario.donaciones', 'Inventario', bp == 'inventario') }}{% endif %}
-        <a href="{{ url_for('avisos.lista') }}" {% if bp == 'avisos' %}aria-current="page"{% endif %}>Avisos{% set s = sin_leer() %}{% if s and ep != 'avisos.lista' %} <span class="badge" title="Sin leer">{{ s }}</span>{% endif %}</a>
-        {% if puede('inventario.ver') %}{% set n = pendientes() %}{% set q = solicitudes() %}
-        <details class="mas"><summary {% if bp in ('movimientos', 'familias', 'admin', 'identidad') or (bp == 'auth' and ep != 'auth.inicio') %}aria-current="page"{% endif %}>Más{% if n + q %} <span class="badge" title="Por revisar">{{ n + q }}</span>{% endif %}</summary><div>
-          <a href="{{ url_for('movimientos.lista') }}">{{ 'Movimientos' if puede('movimientos.ver_todos') else 'Mis registros' }}{% if n %} <span class="badge">{{ n }}</span>{% endif %}</a>
+        {{ item('auth.inicio', 'Inicio', menu_ep == 'auth.inicio') }}
+        <a href="{{ url_for('emergencias.mapa') }}" {% if menu_bp == 'emergencias' %}aria-current="page"{% endif %}>Emergencias{% set menu_verificar = por_verificar() %}{% if menu_verificar %} <span class="badge" title="Por verificar">{{ menu_verificar }}</span>{% endif %}</a>
+        {% if puede('inventario.ver') %}{{ item('inventario.donaciones', 'Inventario', menu_bp == 'inventario') }}{% endif %}
+        <a href="{{ url_for('avisos.lista') }}" {% if menu_bp == 'avisos' %}aria-current="page"{% endif %}>Avisos{% set menu_avisos = sin_leer() %}{% if menu_avisos and menu_ep != 'avisos.lista' %} <span class="badge" title="Sin leer">{{ menu_avisos }}</span>{% endif %}</a>
+        {% if puede('inventario.ver') %}{% set menu_pendientes = pendientes() %}{% set menu_solicitudes = solicitudes() %}
+        <details class="mas"><summary {% if menu_bp in ('movimientos', 'familias', 'admin', 'identidad') or (menu_bp == 'auth' and menu_ep != 'auth.inicio') %}aria-current="page"{% endif %}>Más{% if menu_pendientes + menu_solicitudes %} <span class="badge" title="Por revisar">{{ menu_pendientes + menu_solicitudes }}</span>{% endif %}</summary><div>
+          <a href="{{ url_for('movimientos.lista') }}">{{ 'Movimientos' if puede('movimientos.ver_todos') else 'Mis registros' }}{% if menu_pendientes %} <span class="badge">{{ menu_pendientes }}</span>{% endif %}</a>
           {% if puede('familias.ver') %}{{ item('familias.lista', 'Familias', false) }}{% endif %}
-          {% if puede('usuarios.gestionar') %}<a href="{{ url_for('admin.usuarios') }}">Usuarios{% if q %} <span class="badge">{{ q }}</span>{% endif %}</a>{% endif %}
+          {% if puede('usuarios.gestionar') %}<a href="{{ url_for('admin.usuarios') }}">Usuarios{% if menu_solicitudes %} <span class="badge">{{ menu_solicitudes }}</span>{% endif %}</a>{% endif %}
           {% if puede('auditoria.ver') %}{{ item('admin.auditoria', 'Auditoría', false) }}{% endif %}
           {{ item('auth.cuenta', 'Mi cuenta', false) }}
         </div></details>
-        {% else %}{{ item('auth.cuenta', 'Mi cuenta', bp in ('auth', 'identidad') and ep != 'auth.inicio') }}{% endif %}
+        {% else %}{{ item('auth.cuenta', 'Mi cuenta', menu_bp in ('auth', 'identidad') and menu_ep != 'auth.inicio') }}{% endif %}
       {% else %}
-        {{ item('auth.login', 'Entrar', ep == 'auth.login') }}
-        {{ item('auth.registro', 'Crear cuenta', ep == 'auth.registro') }}
+        {{ item('auth.login', 'Entrar', menu_ep == 'auth.login') }}
+        {{ item('auth.registro', 'Crear cuenta', menu_ep == 'auth.registro') }}
       {% endif %}
     </nav>
   </div>

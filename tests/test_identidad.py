@@ -141,3 +141,9 @@ def test_cabeceras_y_sin_codigo_en_el_html(entrar):
     r = entrar("admin").get("/admin/usuarios")
     assert "script-src 'self';" in r.headers["Content-Security-Policy"]
     assert "onsubmit" not in r.text and "<script>" not in r.text
+
+
+@pytest.mark.parametrize("url", ["/donaciones", "/admin/usuarios", "/familias"])
+def test_el_menu_no_pisa_la_busqueda(entrar, url):
+    assert 'name="q" value=""' in entrar("admin").get(url).text
+    assert 'name="q" value="arroz"' in entrar("admin").get(url + "?q=arroz").text
