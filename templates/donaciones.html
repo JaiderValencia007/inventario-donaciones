@@ -8,10 +8,10 @@
 <tbody>
 {% for r in rows %}{% set est = estado_vencimiento(r.fecha_vencimiento) %}
 <tr>
-  <td data-l="Producto"><a href="{{ url_for('inventario.producto', id=r.id) }}"><b>{{ r.producto }}</b></a></td><td data-l="Categoría">{{ r.categoria }}</td>
-  <td data-l="Disponible" class="r">{{ r.cantidad|num }} {{ r.unidad }}</td><td data-l="Donante">{{ r.donante }}</td>
-  <td data-l="Vence">{{ r.fecha_vencimiento or '—' }}</td>
-  <td data-l="Estado">{% if not r.cantidad %}<span class="tag warn">Agotado</span>{% else %}<span class="tag {{ est[1] }}">{{ est[0] }}</span>{% endif %}</td>
+  <td class="titulo"><a href="{{ url_for('inventario.producto', id=r.id) }}"><b>{{ r.producto }}</b></a><small class="solo-movil">{{ r.categoria }}{% if r.fecha_vencimiento %} · vence {{ r.fecha_vencimiento|dia }}{% endif %}</small></td><td class="solo-pc">{{ r.categoria }}</td>
+  <td class="valor r">{{ r.cantidad|num }} {{ r.unidad }}</td><td class="solo-pc">{{ r.donante }}</td>
+  <td class="solo-pc">{{ r.fecha_vencimiento|dia }}</td>
+  <td class="pie-der">{% if not r.cantidad %}<span class="tag warn">Agotado</span>{% else %}<span class="tag {{ est[1] }}">{{ est[0] }}</span>{% endif %}</td>
 </tr>
 {% else %}<tr><td colspan="6" class="empty">No hay productos{% if q %} que coincidan con «{{ q }}»{% endif %}.</td></tr>{% endfor %}
 </tbody></table></div>

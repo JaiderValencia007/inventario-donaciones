@@ -59,4 +59,7 @@ def verificar_acceso():
     permiso = getattr(vista, "permiso", None)
     if permiso is None or not puede(permiso):
         abort(403)
+    from . import doble
+    if doble.obligatorio() and not current_user.doble and request.blueprint != "doble" and request.endpoint != "auth.salir":
+        return redirect(url_for("doble.configurar"))
     return None

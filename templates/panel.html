@@ -1,12 +1,12 @@
-{% extends "base.html" %}{% block title %}Inicio{% endblock %}
+{% extends "base.html" %}{% from "_iconos.html" import icono %}{% block title %}Inicio{% endblock %}
 {% block content %}
 <h1>Hola, {{ current_user.nombre.split(' ')[0] }}</h1>
 <p class="sub">¿Qué vas a hacer?</p>
 <div class="opciones">
-  <a class="urgente" href="{{ url_for('emergencias.nueva') }}"><b>Reportar emergencia</b><span>Cuéntanos qué pasa y dónde</span></a>
-  <a href="{{ url_for('emergencias.mapa') }}"><b>Ver el mapa</b><span>Emergencias y qué se necesita</span></a>
-  <a href="{{ url_for('inventario.recepcion') }}"><b>Recibir donación</b><span>Registra lo que llegó</span></a>
-  <a href="{{ url_for('movimientos.entrega') }}"><b>Entregar ayuda</b><span>A una familia</span></a>
+  <a class="urgente" href="{{ url_for('emergencias.nueva') }}">{{ icono('alerta') }}<b>Reportar emergencia</b><span>Cuéntanos qué pasa y dónde</span></a>
+  <a href="{{ url_for('emergencias.mapa') }}">{{ icono('mapa') }}<b>Ver el mapa</b><span>Emergencias y qué se necesita</span></a>
+  <a href="{{ url_for('inventario.recepcion') }}">{{ icono('recibir') }}<b>Recibir donación</b><span>Registra lo que llegó</span></a>
+  <a href="{{ url_for('movimientos.entrega') }}">{{ icono('ayuda') }}<b>Entregar ayuda</b><span>A una familia</span></a>
 </div>
 <p class="msg ok" id="invitar-avisos" hidden>Entérate de las emergencias aunque la app esté cerrada. <a href="{{ url_for('avisos.lista') }}">Activar avisos</a></p>
 {% if sin_verificar %}<p class="msg bad"><a href="{{ url_for('emergencias.mapa') }}">{{ sin_verificar }} emergencia{{ 's' if sin_verificar != 1 }} por verificar</a></p>{% endif %}
@@ -20,13 +20,13 @@
     {% for c in compromisos %}<a class="fila" href="{{ url_for('emergencias.detalle', id=c.emergencia_id) }}"><span><b>{{ c.cantidad|num }} {{ c.unidad }}</b> de {{ c.nombre }}</span><span>{{ c.referencia }}</span></a>{% endfor %}
   </section>{% endif %}
   {% if por_vencer %}<section class="card"><h2>Por vencer</h2>
-    {% for d in por_vencer %}{% set est = estado_vencimiento(d.fecha_vencimiento) %}<a class="fila" href="{{ url_for('inventario.producto', id=d.id) }}"><span><b>{{ d.producto }}</b> · {{ d.cantidad|num }} {{ d.unidad }}</span><span class="tag {{ 'warn' if est[1] == 'ok' else est[1] }}">{{ est[0] if est[1] != 'ok' else 'Vence el ' ~ d.fecha_vencimiento }}</span></a>{% endfor %}
+    {% for d in por_vencer %}{% set est = estado_vencimiento(d.fecha_vencimiento) %}<a class="fila" href="{{ url_for('inventario.producto', id=d.id) }}"><span><b>{{ d.producto }}</b> · {{ d.cantidad|num }} {{ d.unidad }}</span><span class="tag {{ 'warn' if est[1] == 'ok' else est[1] }}">{{ est[0] if est[1] != 'ok' else 'Vence ' ~ (d.fecha_vencimiento|dia) }}</span></a>{% endfor %}
   </section>{% endif %}
   {% if stock_bajo %}<section class="card"><h2>Se está acabando</h2>
     {% for d in stock_bajo %}<a class="fila" href="{{ url_for('inventario.donaciones', q=d.producto) }}"><span><b>{{ d.producto }}</b></span><span class="tag {{ 'warn' if d.disponible else 'bad' }}">{{ 'Quedan ' ~ (d.disponible|num) ~ ' ' ~ d.unidad if d.disponible else 'Agotado' }}</span></a>{% endfor %}
   </section>{% endif %}
   {% if prestamos %}<section class="card"><h2>Equipos prestados</h2>
-    {% for p in prestamos %}<a class="fila" href="{{ url_for('movimientos.detalle', id=p.id) }}"><span><b>{{ p.por_devolver|num }} {{ p.producto }}</b> · {{ p.persona }}</span><span>desde {{ p.fecha }}</span></a>{% endfor %}
+    {% for p in prestamos %}<a class="fila" href="{{ url_for('movimientos.detalle', id=p.id) }}"><span><b>{{ p.por_devolver|num }} {{ p.producto }}</b> · {{ p.persona }}</span><span>desde {{ p.fecha|dia }}</span></a>{% endfor %}
   </section>{% endif %}
 </div>
 {% endblock %}

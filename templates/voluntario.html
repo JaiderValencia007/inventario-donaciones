@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% from "_foto.html" import foto %}{% block title %}Quiero ser voluntario{% endblock %}
 {% block content %}
 <h1>Quiero ser voluntario</h1>
-{% if pendiente %}
+{% if pendiente or current_user.solicitud_voluntario_en %}
 <div class="card" style="margin-top:14px">
   <b>Tu solicitud está en revisión.</b>
-  <p>La enviaste {{ pendiente.enviada_en|hace }}. Te avisaremos cuando la revisen.</p>
-  <form method="post" action="{{ url_for('identidad.retirar') }}" data-confirmar="¿Retirar la solicitud y borrar tus fotos?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Retirar solicitud</button></form>
+  <p>{{ 'La enviaste ' ~ (pendiente.enviada_en|hace) ~ '. Te avisaremos cuando la revisen.' if pendiente else 'Te verificaremos en persona: un administrador te llamará al ' ~ (current_user.telefono or 'número que registraste') ~ ' para acordar dónde. Lleva tu documento.' }}</p>
+  <form method="post" action="{{ url_for('identidad.retirar') }}" data-confirmar="¿Retirar la solicitud?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Retirar solicitud</button></form>
 </div>
 {% else %}
 <p class="sub">Para cuidar a todos, primero comprobamos quién eres. Son tres fotos.</p>
@@ -16,5 +16,10 @@
   <label class="check"><input type="checkbox" name="autorizo" value="1" required><span>Autorizo usar estas fotos solo para verificar mi identidad. Las ve un administrador y se borran cuando responde. No es obligatorio: sin ellas puedes seguir reportando emergencias. <a href="{{ url_for('auth.privacidad') }}" target="_blank">Más información</a></span></label>
   <div class="actions"><button>Enviar solicitud</button><a class="btn ghost" href="{{ url_for('auth.inicio') }}">Ahora no</a></div>
 </form>
+<div class="card">
+  <b>¿Prefieres no enviar fotos?</b>
+  <p class="sub">Podemos verificarte en persona. Un administrador te llamará y le muestras tu documento.</p>
+  <form method="post" action="{{ url_for('identidad.pedir_en_persona') }}" style="margin-top:12px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Verificarme en persona</button></form>
+</div>
 {% endif %}
 {% endblock %}

@@ -10,6 +10,19 @@
   <a class="btn" href="{{ url_for('identidad.solicitar') }}">{{ 'Ver mi solicitud' if current_user.solicitud_voluntario_en else 'Quiero ser voluntario' }}</a>
 </div>
 {% endif %}
+<div class="card">
+  <b>Doble ingreso</b>
+  {% if current_user.doble %}<p class="sub">Activado. Al entrar te pedimos un código de tu celular.</p>
+  <details><summary>Crear códigos de recuperación nuevos</summary>
+    <form class="form" method="post" action="{{ url_for('doble.nuevos_codigos') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Código de tu app<input name="codigo" required inputmode="numeric" maxlength="7" autocomplete="one-time-code"></label><div class="actions"><button class="ghost">Crear códigos</button></div></form>
+  </details>
+  {% else %}<p class="sub">Protege tu cuenta con un código en el celular, además de la contraseña.</p><a class="btn ghost" style="margin-top:12px" href="{{ url_for('doble.configurar') }}">Activar</a>{% endif %}
+</div>
+<div class="card form ver-mejor">
+  <b>Para ver mejor</b>
+  <label class="check"><input type="checkbox" id="vista-grande"><span>Letra más grande</span></label>
+  <label class="check"><input type="checkbox" id="vista-contraste"><span>Más contraste</span></label>
+</div>
 <form class="card form" method="post" action="{{ url_for('auth.nueva_clave') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <b>Cambiar contraseña</b>
   <label>Contraseña actual<input name="actual" type="password" required autocomplete="current-password"></label>

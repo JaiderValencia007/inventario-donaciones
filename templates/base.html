@@ -1,4 +1,4 @@
-<!doctype html>
+{% from "_iconos.html" import icono %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -9,29 +9,31 @@
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icono-180.png') }}">
 <meta name="theme-color" content="#072718">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='vista.js') }}"></script>
 {% block head %}{% endblock %}
 </head>
 <body{% if current_user.is_authenticated %} data-usuario="{{ current_user.id }}" data-csrf="{{ csrf_token() }}" data-llave="{{ llave_publica() if request.endpoint == 'avisos.lista' }}"{% endif %}>
 <header>
   <div class="wrap bar">
     <a class="brand" href="{{ url_for('auth.inicio') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo ZonaCero"><span><b>Zona <em>Cero</em></b><small>Ayuda y donaciones · Pampalinda</small></span></a>
+    <a class="llamar" href="tel:123" aria-label="Llamar al 123">{{ icono('telefono') }}123</a>
     <nav{% if current_user.is_authenticated %} class="abajo"{% endif %}>
       {% set menu_bp = request.blueprint %}{% set menu_ep = request.endpoint %}
-      {% macro item(destino, texto, actual) %}<a href="{{ url_for(destino) }}" {% if actual %}aria-current="page"{% endif %}>{{ texto }}</a>{% endmacro %}
+      {% macro item(destino, texto, actual, dibujo=none) %}<a href="{{ url_for(destino) }}" {% if actual %}aria-current="page"{% endif %}>{% if dibujo %}{{ icono(dibujo) }}{% endif %}<span>{{ texto }}</span></a>{% endmacro %}
       {% if current_user.is_authenticated %}
-        {{ item('auth.inicio', 'Inicio', menu_ep == 'auth.inicio') }}
-        <a href="{{ url_for('emergencias.mapa') }}" {% if menu_bp == 'emergencias' %}aria-current="page"{% endif %}>Emergencias{% set menu_verificar = por_verificar() %}{% if menu_verificar %} <span class="badge" title="Por verificar">{{ menu_verificar }}</span>{% endif %}</a>
-        {% if puede('inventario.ver') %}{{ item('inventario.donaciones', 'Inventario', menu_bp == 'inventario') }}{% endif %}
-        <a href="{{ url_for('avisos.lista') }}" {% if menu_bp == 'avisos' %}aria-current="page"{% endif %}>Avisos{% set menu_avisos = sin_leer() %}{% if menu_avisos and menu_ep != 'avisos.lista' %} <span class="badge" title="Sin leer">{{ menu_avisos }}</span>{% endif %}</a>
+        {{ item('auth.inicio', 'Inicio', menu_ep == 'auth.inicio', 'inicio') }}
+        <a href="{{ url_for('emergencias.mapa') }}" {% if menu_bp == 'emergencias' %}aria-current="page"{% endif %}>{{ icono('alerta') }}<span>Emergencias</span>{% set menu_verificar = por_verificar() %}{% if menu_verificar %} <span class="badge" title="Por verificar">{{ menu_verificar }}</span>{% endif %}</a>
+        {% if puede('inventario.ver') %}{{ item('inventario.donaciones', 'Inventario', menu_bp == 'inventario', 'caja') }}{% endif %}
+        <a href="{{ url_for('avisos.lista') }}" {% if menu_bp == 'avisos' %}aria-current="page"{% endif %}>{{ icono('campana') }}<span>Avisos</span>{% set menu_avisos = sin_leer() %}{% if menu_avisos and menu_ep != 'avisos.lista' %} <span class="badge" title="Sin leer">{{ menu_avisos }}</span>{% endif %}</a>
         {% if puede('inventario.ver') %}{% set menu_pendientes = pendientes() %}{% set menu_solicitudes = solicitudes() %}
-        <details class="mas"><summary {% if menu_bp in ('movimientos', 'familias', 'admin', 'identidad') or (menu_bp == 'auth' and menu_ep != 'auth.inicio') %}aria-current="page"{% endif %}>Más{% if menu_pendientes + menu_solicitudes %} <span class="badge" title="Por revisar">{{ menu_pendientes + menu_solicitudes }}</span>{% endif %}</summary><div>
+        <details class="mas"><summary {% if menu_bp in ('movimientos', 'familias', 'admin', 'identidad', 'doble') or (menu_bp == 'auth' and menu_ep != 'auth.inicio') %}aria-current="page"{% endif %}>{{ icono('mas') }}<span>Más</span>{% if menu_pendientes + menu_solicitudes %} <span class="badge" title="Por revisar">{{ menu_pendientes + menu_solicitudes }}</span>{% endif %}</summary><div>
           <a href="{{ url_for('movimientos.lista') }}">{{ 'Movimientos' if puede('movimientos.ver_todos') else 'Mis registros' }}{% if menu_pendientes %} <span class="badge">{{ menu_pendientes }}</span>{% endif %}</a>
           {% if puede('familias.ver') %}{{ item('familias.lista', 'Familias', false) }}{% endif %}
           {% if puede('usuarios.gestionar') %}<a href="{{ url_for('admin.usuarios') }}">Usuarios{% if menu_solicitudes %} <span class="badge">{{ menu_solicitudes }}</span>{% endif %}</a>{% endif %}
           {% if puede('auditoria.ver') %}{{ item('admin.auditoria', 'Auditoría', false) }}{% endif %}
           {{ item('auth.cuenta', 'Mi cuenta', false) }}
         </div></details>
-        {% else %}{{ item('auth.cuenta', 'Mi cuenta', menu_bp in ('auth', 'identidad') and menu_ep != 'auth.inicio') }}{% endif %}
+        {% else %}{{ item('auth.cuenta', 'Mi cuenta', menu_bp in ('auth', 'identidad', 'doble') and menu_ep != 'auth.inicio', 'persona') }}{% endif %}
       {% else %}
         {{ item('auth.login', 'Entrar', menu_ep == 'auth.login') }}
         {{ item('auth.registro', 'Crear cuenta', menu_ep == 'auth.registro') }}

@@ -1,0 +1,13 @@
+{% set TRAZOS = {
+  'inicio': 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  'alerta': 'M12 3L2 20h20L12 3zM12 10v4M12 17v.5',
+  'mapa': 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+  'caja': 'M3 8l9-5 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8',
+  'campana': 'M6 10a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0',
+  'mas': 'M4 6h16M4 12h16M4 18h16',
+  'persona': 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+  'telefono': 'M5 3h4l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z',
+  'recibir': 'M12 3v12M7 10l5 5 5-5M4 21h16',
+  'ayuda': 'M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',
+} %}
+{% macro icono(nombre) %}<svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ TRAZOS[nombre] }}"/></svg>{% endmacro %}

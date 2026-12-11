@@ -30,8 +30,8 @@ GRAVEDADES = {  # texto, color en el mapa
 }
 ESTADOS = {
     "reportada": ("Sin verificar", "warn"),
-    "verificada": ("Verificada", "ok"),
-    "en_atencion": ("En atención", "ok"),
+    "verificada": ("Verificada", "info"),
+    "en_atencion": ("En atención", "info"),
     "cerrada": ("Cerrada", "neutro"),
     "descartada": ("Descartada", "neutro"),
     "duplicada": ("Duplicada", "neutro"),

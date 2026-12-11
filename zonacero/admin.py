@@ -19,10 +19,11 @@ POR_PAGINA = 50
 def usuarios():
     q = buscado()
     rows = get_db().execute(
-        """SELECT u.id,u.nombre,u.email,u.telefono,u.rol,u.activo, i.id AS identificacion FROM usuarios u
+        """SELECT u.id,u.nombre,u.email,u.telefono,u.rol,u.activo,u.verificado_en,u.solicitud_voluntario_en,
+                  u.totp_secreto IS NOT NULL AS doble, i.id AS identificacion FROM usuarios u
            LEFT JOIN identificaciones i ON i.usuario_id = u.id AND i.resuelta_en IS NULL
            WHERE u.nombre ILIKE %s OR u.email ILIKE %s
-           ORDER BY i.enviada_en NULLS LAST, u.nombre, u.id""",
+           ORDER BY u.solicitud_voluntario_en NULLS LAST, u.nombre, u.id""",
         (f"%{q}%",) * 2,
     ).fetchall()
     return render_template("usuarios.html", rows=rows, q=q)
@@ -52,7 +53,7 @@ def cambiar_rol(id):
     if es_ultimo_admin and rol != "admin":
         flash("No puedes quitar el último administrador. Nombra otro primero.", "bad")
     elif fila["rol"] == "ciudadano" and rol != "ciudadano" and not fila["verificado_en"]:
-        flash(f"Falta verificar la identidad de {fila['nombre']}: debe pedir ser voluntario y enviar sus fotos.", "bad")
+        flash(f"Falta verificar la identidad de {fila['nombre']}: debe enviar sus fotos, o verifícala en persona.", "bad")
     elif rol != fila["rol"]:
         db.execute("UPDATE usuarios SET rol=%s WHERE id=%s", (rol, id))
         identidad.descartar(id)

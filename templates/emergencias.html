@@ -6,7 +6,6 @@
   <div><h1>Emergencias</h1><p class="sub">{{ {'cerradas': 'Ya se cerraron.', 'descartadas': 'Reportes descartados o duplicados.'}[ver] if ver else 'Activas en este momento. Se actualiza solo.' }}</p></div>
   <a class="btn urgente" href="{{ url_for('emergencias.nueva') }}">Reportar emergencia</a>
 </div>
-{% include "_123.html" %}
 <p class="msg ok" id="invitar-avisos" hidden>{{ 'Entérate de las emergencias aunque la app esté cerrada.' if puede('emergencias.responder') else 'Te avisamos qué pasa con tus reportes.' }} <a href="{{ url_for('avisos.lista') }}">Activar avisos</a></p>
 <p class="filtros">
   <a href="{{ url_for('emergencias.mapa') }}" {% if not ver %}aria-current="page"{% endif %}>Activas</a>

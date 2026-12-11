@@ -8,14 +8,14 @@ from flask_login import UserMixin, current_user, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import limiter, login_manager
-from . import avisos, panel
+from . import avisos, doble, panel
 from .db import auditar, get_db
 from .permisos import publico, puede, requiere
 from .util import form_value
 
 bp = Blueprint("auth", __name__)
 
-CONSENTIMIENTO = "2026-12-d"  # cambiar cuando cambie templates/privacidad.html
+CONSENTIMIENTO = "2026-12-e"  # cambiar cuando cambie templates/privacidad.html
 MIN_CLAVE = 10
 MAX_FALLOS = 5
 # Se compara contra esto si el correo no existe, para que la respuesta tarde lo mismo.
@@ -31,6 +31,7 @@ class Usuario(UserMixin):
         self.rol = fila["rol"]
         self.solicitud_voluntario_en = fila["solicitud_voluntario_en"]
         self.sesion_version = fila["sesion_version"]
+        self.doble = fila["totp_secreto"] is not None
 
     def get_id(self):
         return f"{self.id}:{self.sesion_version}"
@@ -75,6 +76,17 @@ def iniciar_sesion(fila):
     login_user(Usuario(fila))
 
 
+def anotar_fallo(uid):
+    """Cuenta un intento fallido y bloquea al llegar al límite. No hace commit."""
+    get_db().execute(
+        """UPDATE usuarios SET
+             bloqueado_hasta = CASE WHEN fallos_login + 1 >= %(m)s THEN now() + interval '15 minutes' END,
+             fallos_login = CASE WHEN fallos_login + 1 >= %(m)s THEN 0 ELSE fallos_login + 1 END
+           WHERE id=%(id)s""",
+        {"m": MAX_FALLOS, "id": uid},
+    )
+
+
 def destino_seguro(url):
     """Solo rutas internas, para que nadie use el login para redirigir a otro sitio."""
     if url and re.fullmatch(r"/(?![/\\])[^\\\x00-\x1f]*", url):
@@ -102,18 +114,14 @@ def login():
         ).fetchone()
         clave_ok = check_password_hash(fila["password_hash"] if fila else _HASH_FALSO, request.form.get("clave", ""))
         if fila and clave_ok and fila["activo"] and not fila["bloqueado"]:
+            if fila["totp_secreto"]:  # los fallos no se reinician hasta que también acierte el código
+                return doble.pedir_codigo(fila, request.args.get("next"))
             db.execute("UPDATE usuarios SET fallos_login=0, bloqueado_hasta=NULL WHERE id=%s", (fila["id"],))
             db.commit()
             iniciar_sesion(fila)
             return redirect(destino_seguro(request.args.get("next")))
         if fila and not clave_ok and not fila["bloqueado"]:
-            db.execute(
-                """UPDATE usuarios SET
-                     bloqueado_hasta = CASE WHEN fallos_login + 1 >= %(m)s THEN now() + interval '15 minutes' END,
-                     fallos_login = CASE WHEN fallos_login + 1 >= %(m)s THEN 0 ELSE fallos_login + 1 END
-                   WHERE id=%(id)s""",
-                {"m": MAX_FALLOS, "id": fila["id"]},
-            )
+            anotar_fallo(fila["id"])
             db.commit()
         # Un solo mensaje para todos los casos: no revela qué correos tienen cuenta.
         flash(f"No pudimos iniciar sesión. Revisa el correo y la contraseña; tras {MAX_FALLOS} intentos fallidos hay que esperar 15 minutos.", "bad")

@@ -18,8 +18,22 @@ def hoy():
     return datetime.now(BOGOTA).date()
 
 
+MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def dia(valor):
+    """hoy, ayer, mañana, 10 dic, 10 dic 2025."""
+    if valor is None:
+        return "—"
+    cerca = {0: "hoy", -1: "ayer", 1: "mañana"}.get((valor - hoy()).days)
+    return cerca or f"{valor.day} {MESES[valor.month - 1]}" + (f" {valor.year}" if valor.year != hoy().year else "")
+
+
 def hora(valor):
-    return valor.astimezone(BOGOTA).strftime("%Y-%m-%d %H:%M") if valor else "—"
+    if not valor:
+        return "—"
+    local = valor.astimezone(BOGOTA)
+    return f"{dia(local.date())}, {local:%H:%M}"
 
 
 def hace(valor):

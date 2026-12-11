@@ -1,9 +1,9 @@
 {% for e in rows %}{% set g = EMERGENCIAS.GRAVEDADES[e.gravedad] %}{% set s = EMERGENCIAS.ESTADOS[e.estado] %}
 <a class="card emergencia" href="{{ url_for('emergencias.detalle', id=e.id) }}" style="border-left-color:{{ g[1] }}"
    data-lat="{{ e.lat }}" data-lng="{{ e.lng }}" data-color="{{ g[1] }}" data-url="{{ url_for('emergencias.detalle', id=e.id) }}" data-titulo="{{ EMERGENCIAS.TIPOS[e.tipo] }} · {{ e.referencia }}">
-  <span><b>{{ EMERGENCIAS.TIPOS[e.tipo] }}</b> · Gravedad {{ g[0]|lower }}</span>
+  <span class="resumen"><b>{{ EMERGENCIAS.TIPOS[e.tipo] }}</b><span class="tag gravedad" style="background:{{ g[1] }}">{{ g[0] }}</span></span>
   <span>{{ e.referencia }}</span>
   <span><span class="tag {{ s[1] }}">{{ s[0] }}</span>{% if e.restringida %} <span class="tag bad">Solo personal autorizado</span>{% endif %}{% if e.pedidos %} <span class="tag neutro">{{ e.pedidos }} pedido{{ 's' if e.pedidos != 1 }}</span>{% endif %}</span>
-  <small>Reportada el {{ e.reportada_en|hora }}<span class="distancia"></span></small>
+  <small>Reportada {{ e.reportada_en|hora }}<span class="distancia"></span></small>
 </a>
 {% else %}<p class="card empty">No hay emergencias.</p>{% endfor %}

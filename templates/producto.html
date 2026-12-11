@@ -2,7 +2,7 @@
 {% block content %}
 {% set est = estado_vencimiento(lote.fecha_vencimiento) %}
 <div class="head">
-  <div><h1>{{ lote.producto }}</h1><p class="sub">{{ lote.categoria }} · Donado por {{ lote.donante }}{% if lote.fecha_vencimiento %} · Vence el {{ lote.fecha_vencimiento }}{% endif %}</p></div>
+  <div><h1>{{ lote.producto }}</h1><p class="sub">{{ lote.categoria }} · Donado por {{ lote.donante }}{% if lote.fecha_vencimiento %} · Vence {{ lote.fecha_vencimiento|dia }}{% endif %}</p></div>
   <div class="actions">
     {% if lote.activo and lote.cantidad and est[0] != 'Vencido' %}
       {% if lote.tipo == 'consumible' and puede('movimientos.registrar') %}<a class="btn" href="{{ url_for('movimientos.entrega', producto=lote.id) }}">Entregar</a>{% endif %}

@@ -7,7 +7,7 @@
 <dl class="card datos">
   <dt>Producto</dt><dd><a href="{{ url_for('inventario.producto', id=m.donacion_id) }}">{{ m.producto }}</a></dd>
   <dt>Cantidad</dt><dd>{{ '+' if m.delta > 0 else ('−' if m.delta < 0) }}{{ m.cantidad|num }} {{ m.unidad }}</dd>
-  <dt>Fecha</dt><dd>{{ m.fecha }}</dd>
+  <dt>Fecha</dt><dd>{{ m.fecha|dia }}</dd>
   {% if m.documento %}<dt>Familia</dt><dd>{{ m.documento }} · {{ m.sector }}</dd>{% endif %}
   {% if m.persona %}<dt>{{ 'Entrega' if m.tipo == 'entrega' else 'Lo tiene' }}</dt><dd>{{ m.persona }}</dd>{% endif %}
   {% if m.emergencia_id %}<dt>Emergencia</dt><dd><a href="{{ url_for('emergencias.detalle', id=m.emergencia_id) }}">#{{ m.emergencia_id }}</a></dd>{% endif %}

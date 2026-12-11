@@ -5,29 +5,17 @@
 {% set g = EMERGENCIAS.GRAVEDADES[e.gravedad] %}{% set s = EMERGENCIAS.ESTADOS[e.estado] %}{% set responde = puede('emergencias.responder') %}
 <p class="msg warn" id="novedades" hidden data-url="{{ url_for('emergencias.version', id=e.id) }}" data-version="{{ version }}">Hay novedades en esta emergencia. <a href="">Actualizar</a></p>
 <div class="head">
-  <div><h1>{{ EMERGENCIAS.TIPOS[e.tipo] }}</h1><p class="sub"><span class="tag {{ s[1] }}">{{ s[0] }}</span> Gravedad {{ g[0]|lower }} · Reportada {{ e.reportada_en|hace }}</p></div>
+  <div><h1>{{ EMERGENCIAS.TIPOS[e.tipo] }}</h1><p class="sub"><span class="tag gravedad" style="background:{{ g[1] }}">Gravedad {{ g[0]|lower }}</span> <span class="tag {{ s[1] }}">{{ s[0] }}</span> {{ e.reportada_en|hace }}</p></div>
   <div class="actions"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ e.lat }},{{ e.lng }}" target="_blank" rel="noopener noreferrer">Cómo llegar</a><a class="btn ghost" href="{{ url_for('emergencias.mapa') }}">Volver al mapa</a></div>
 </div>
-{% include "_123.html" %}
+<p>{{ e.referencia }}.{% if e.descripcion %} {{ e.descripcion }}{% endif %}</p>
 {% if e.estado == 'reportada' %}<p class="msg warn">Este reporte todavía no está verificado.</p>{% endif %}
 {% if e.restringida %}<p class="msg bad">Solo personal autorizado. Si eres voluntario, no vayas a este punto.</p>{% endif %}
 
-<div class="mapa-lista">
-  <div id="mapa" class="chico"></div>
-  <dl class="card datos" style="margin:0" data-lat="{{ e.lat }}" data-lng="{{ e.lng }}" data-color="{{ g[1] }}" data-url="" data-titulo="{{ e.referencia }}">
-    <dt>Lugar</dt><dd>{{ e.referencia }}{% if e.precision_m %} <small class="sub">(GPS ±{{ e.precision_m }} m)</small>{% endif %}</dd>
-    <dt>Qué pasa</dt><dd>{{ e.descripcion or 'Sin más detalles' }}</dd>
-    {% if e.afectados is not none %}<dt>Afectados</dt><dd>{{ e.afectados }}</dd>{% endif %}
-    <dt>Líder</dt><dd>{% if lider %}{{ lider.nombre }}{% if responde and lider.telefono %} · <a href="tel:{{ lider.telefono }}">{{ lider.telefono }}</a>{% endif %}{% else %}Sin asignar{% endif %}</dd>
-    {% if puede('emergencias.gestionar') %}<dt>Reportó</dt><dd>{{ reporto.nombre }}{% if reporto.telefono %} · <a href="tel:{{ reporto.telefono }}">{{ reporto.telefono }}</a>{% endif %}</dd>{% endif %}
-    {% if e.cerrada_en %}<dt>Cerrada</dt><dd>{{ e.cerrada_en|hora }}</dd>{% endif %}
-    {% if e.foto %}<dt>Foto</dt><dd class="fotos"><a href="{{ url_for('emergencias.foto', id=e.id) }}" target="_blank"><img src="{{ url_for('emergencias.foto', id=e.id) }}" alt="Foto del reporte" loading="lazy"></a></dd>{% endif %}
-  </dl>
-</div>
-
+{% if e.estado != 'reportada' %}
 <h2>{{ 'Resumen de la ayuda' if e.estado == 'cerrada' else 'Qué se necesita' }}</h2>
 {% for n in necesidades %}
-<div class="card necesidad">
+<div class="card necesidad" id="pedido-{{ n.id }}">
   <div class="head" style="margin:0">
     <div><b>{{ n.nombre }}</b>{% if n.urgente %} <span class="tag bad">Urgente</span>{% endif %}
       <p class="sub">Piden {{ n.cantidad|num }} {{ n.unidad }} · en camino {{ n.camino|num }} · recibido {{ n.recibido|num }}</p></div>
@@ -40,7 +28,7 @@
     <span>{{ 'Bodega' if c.movimiento_id else c.nombre }}: {{ (c.recibida or c.cantidad)|num }} {{ n.unidad }}
       <span class="tag {{ 'ok' if c.estado == 'recibido' else ('warn' if c.vivo else 'bad') }}">{{ 'Recibido' if c.estado == 'recibido' else ('Venció' if not c.vivo else ('En camino' if c.estado == 'en_camino' else 'Comprometido')) }}</span>
       {% if c.recibida and c.recibida < c.cantidad %}<small class="sub">de {{ c.cantidad|num }}</small>{% endif %}
-      {% if dirige and not c.movimiento_id and c.estado != 'recibido' and c.telefono %}<a href="tel:{{ c.telefono }}">Llamar</a>{% endif %}</span>
+      {% if dirige and not c.movimiento_id and c.estado != 'recibido' and c.telefono %}<a class="toque" href="tel:{{ c.telefono }}">Llamar</a>{% endif %}</span>
     {% if abierta and c.estado != 'recibido' %}
     <span class="acciones">
       {% if c.usuario_id == current_user.id and not c.movimiento_id %}
@@ -63,7 +51,7 @@
     {% if n.clase == 'insumo' and puede('emergencias.despachar') %}
       {% if n.lotes %}<details><summary>Despachar de bodega{% if n.en_bodega %} (hay {{ n.en_bodega|num }} {{ n.unidad }}){% endif %}</summary>
       <form class="inline pie" method="post" action="{{ url_for('emergencias.despachar', id=n.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <select name="lote" required aria-label="Producto de bodega">{% if not n.lotes[0].parecido %}<option value="">Elige el producto</option>{% endif %}{% for d in n.lotes %}<option value="{{ d.id }}">{{ d.producto }} · hay {{ d.cantidad|num }}{% if d.fecha_vencimiento %} · vence {{ d.fecha_vencimiento }}{% endif %}</option>{% endfor %}</select>
+        <select name="lote" required aria-label="Producto de bodega">{% if not n.lotes[0].parecido %}<option value="">Elige el producto</option>{% endif %}{% for d in n.lotes %}<option value="{{ d.id }}">{{ d.producto }} · hay {{ d.cantidad|num }}{% if d.fecha_vencimiento %} · vence {{ d.fecha_vencimiento|dia }}{% endif %}</option>{% endfor %}</select>
         <input name="cantidad" type="number" step="any" min="0.001" max="{{ n.falta|num }}" value="{{ n.falta|num }}" required aria-label="Cantidad a despachar"><button class="ghost">Despachar</button></form></details>
       {% else %}<p class="sub">No hay existencias en bodega.</p>{% endif %}
     {% elif n.en_bodega %}<p class="sub">En bodega hay {{ n.en_bodega|num }} {{ n.unidad }}.</p>{% endif %}
@@ -72,10 +60,25 @@
 </div>
 {% else %}<p class="card empty">No hay pedidos.</p>{% endfor %}
 {% if ayudaron %}<p class="sub">Ayudaron: {{ ayudaron|join(', ') }}.</p>{% endif %}
+{% endif %}
+
+<h2>Dónde es</h2>
+<div class="mapa-lista">
+  <div id="mapa" class="chico"></div>
+  <dl class="card datos" style="margin:0" data-lat="{{ e.lat }}" data-lng="{{ e.lng }}" data-color="{{ g[1] }}" data-url="" data-titulo="{{ e.referencia }}">
+    <dt>Lugar</dt><dd>{{ e.referencia }}{% if e.precision_m %} <small class="sub">(GPS ±{{ e.precision_m }} m)</small>{% endif %}</dd>
+    <dt>Qué pasa</dt><dd>{{ e.descripcion or 'Sin más detalles' }}</dd>
+    {% if e.afectados is not none %}<dt>Afectados</dt><dd>{{ e.afectados }}</dd>{% endif %}
+    <dt>Líder</dt><dd>{% if lider %}{{ lider.nombre }}{% if responde and lider.telefono %} · <a class="toque" href="tel:{{ lider.telefono }}">{{ lider.telefono }}</a>{% endif %}{% else %}Sin asignar{% endif %}</dd>
+    {% if puede('emergencias.gestionar') %}<dt>Reportó</dt><dd>{{ reporto.nombre }}{% if reporto.telefono %} · <a class="toque" href="tel:{{ reporto.telefono }}">{{ reporto.telefono }}</a>{% endif %}</dd>{% endif %}
+    {% if e.cerrada_en %}<dt>Cerrada</dt><dd>{{ e.cerrada_en|hora }}</dd>{% endif %}
+    {% if e.foto %}<dt>Foto</dt><dd class="fotos"><a href="{{ url_for('emergencias.foto', id=e.id) }}" target="_blank"><img src="{{ url_for('emergencias.foto', id=e.id) }}" alt="Foto del reporte" loading="lazy"></a></dd>{% endif %}
+  </dl>
+</div>
 
 {% if abierta and dirige %}
-<h2>Pedir ayuda</h2>
-<form class="card form" method="post" action="{{ url_for('emergencias.pedir', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<details class="card plegable"><summary>Pedir más ayuda</summary>
+<form class="form" method="post" action="{{ url_for('emergencias.pedir', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Qué tipo<select name="clase"><option value="insumo">Insumos o equipos</option><option value="personal">Personal</option></select></label>
   <label>Qué hace falta<input name="nombre" required maxlength="80" list="productos" placeholder="Ej.: Camilla, suero, vendas, paramédicos"></label>
   <datalist id="productos">{% for p in productos %}<option>{{ p }}</option>{% endfor %}</datalist>
@@ -85,7 +88,7 @@
   </div>
   <label class="check"><input type="checkbox" name="urgente" value="1"><span>Es urgente</span></label>
   <div class="actions"><button>Publicar pedido</button></div>
-</form>
+</form></details>
 {% endif %}
 
 {% if puede('emergencias.gestionar') %}
@@ -98,7 +101,9 @@
 {% endif %}
 
 {% if historial %}
-<h2>Historial</h2>
-<ul class="card historial">{% for h in historial %}<li><small>{{ h.fecha|hora }}</small> <b>{{ h.nombre }}</b>: {{ h.texto }}</li>{% endfor %}</ul>
+<details class="card plegable"><summary>Historial</summary>
+<ul class="historial">{% for h in historial %}<li><small>{{ h.fecha|hora }}</small> <b>{{ h.nombre }}</b>: {{ h.texto }}</li>{% endfor %}</ul></details>
 {% endif %}
+{% set pedido = necesidades|selectattr('falta')|first %}
+{% if pedido and abierta and responde and not bloqueado %}<a class="btn fijo" href="#pedido-{{ pedido.id }}">Quiero ayudar · {{ pedido.nombre }}: faltan {{ pedido.falta|num }}</a>{% endif %}
 {% endblock %}

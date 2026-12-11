@@ -7,9 +7,9 @@
 <tbody>
 {% for a in rows %}
 <tr>
-  <td data-l="Fecha">{{ a.fecha|hora }}</td><td data-l="Quién">{{ a.nombre or 'Sistema' }}</td>
-  <td data-l="Acción">{{ a.accion }} · {{ a.entidad }}{% if a.entidad_id %} #{{ a.entidad_id }}{% endif %}</td>
-  <td data-l="Cambios"><div>{% set antes = a.antes or {} %}{% set despues = a.despues or {} %}
+  <td class="solo-pc">{{ a.fecha|hora }}</td><td class="solo-pc">{{ a.nombre or 'Sistema' }}</td>
+  <td class="titulo ancho"><small class="solo-movil">{{ a.fecha|hora }} · {{ a.nombre or 'Sistema' }}</small>{{ a.accion }} · {{ a.entidad }}{% if a.entidad_id %} #{{ a.entidad_id }}{% endif %}</td>
+  <td class="ancho"><div>{% set antes = a.antes or {} %}{% set despues = a.despues or {} %}
     {% for k, v in (despues or antes).items() %}
       {% if a.antes is none %}<div>{{ k }}: {{ v }}</div>
       {% elif a.despues is none %}<div>{{ k }}: <s>{{ v }}</s></div>

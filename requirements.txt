@@ -7,3 +7,5 @@ tzdata
 gunicorn>=22
 Pillow>=11
 pywebpush>=2,<3
+cryptography>=44
+segno>=1.6,<2

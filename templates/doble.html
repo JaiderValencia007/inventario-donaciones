@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Doble ingreso{% endblock %}
+{% block content %}
+<h1>Activa el doble ingreso</h1>
+<p class="sub">Así nadie entra a tu cuenta aunque sepa tu contraseña.{% if current_user.rol == 'admin' %} Los administradores lo necesitan porque ven datos de otras personas.{% endif %}</p>
+<form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div><b>1. Instala una app de códigos</b><p class="sub">Por ejemplo, Google Authenticator. Es gratis.</p></div>
+  <div><b>2. Agrega ZonaCero</b>
+    <p class="sub">Desde un computador, escanea este cuadro con la app. Desde el celular, toca el botón.</p>
+    <img class="qr" src="{{ qr }}" alt="Cuadro para escanear con la app de códigos">
+    <div class="actions"><a class="btn ghost" href="{{ enlace }}">Abrir en mi app</a></div>
+    <details><summary>No puedo escanearlo</summary><p>Escribe esta clave en la app:</p><p class="codigos">{{ secreto }}</p></details>
+  </div>
+  <label>3. Código de 6 números que muestra la app<input name="codigo" required inputmode="numeric" maxlength="7" autocomplete="one-time-code"></label>
+  <label>4. Tu contraseña de ZonaCero<input name="clave" type="password" required autocomplete="current-password"></label>
+  <div class="actions"><button>Activar</button></div>
+</form>
+{% endblock %}

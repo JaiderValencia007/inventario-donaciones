@@ -44,19 +44,20 @@ def create_app(config=None):
         WTF_CSRF_TIME_LIMIT=None,  # dura lo que la sesión
         RESPONSABLE_DATOS=os.environ.get("RESPONSABLE_DATOS", "").strip(),
         CONTACTO_DATOS=os.environ.get("CONTACTO_DATOS", "").strip(),
+        DOBLE_OBLIGATORIO=produccion,
         RATELIMIT_STORAGE_URI="memory://",
     )
     app.config.update(config or {})
     if produccion:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from . import admin, auth, avisos, cli, db, emergencias, familias, identidad, inventario, movimientos, permisos, util
+    from . import admin, auth, avisos, cli, db, doble, emergencias, familias, identidad, inventario, movimientos, permisos, util
 
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
-    for modulo in (auth, admin, identidad, avisos, inventario, movimientos, familias, emergencias):
+    for modulo in (auth, admin, doble, identidad, avisos, inventario, movimientos, familias, emergencias):
         app.register_blueprint(modulo.bp)
     avisos.init_app(app)
     cli.init_app(app)
@@ -68,7 +69,7 @@ def create_app(config=None):
         EMERGENCIAS=emergencias, por_verificar=emergencias.por_verificar,
         solicitudes=identidad.solicitudes, sin_leer=avisos.sin_leer, llave_publica=avisos.llave_publica,
     )
-    app.jinja_env.filters.update(num=util.num, hora=util.hora, hace=util.hace)
+    app.jinja_env.filters.update(num=util.num, hora=util.hora, dia=util.dia, hace=util.hace)
 
     @app.get("/healthz")
     @permisos.publico

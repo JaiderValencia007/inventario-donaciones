@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Códigos de recuperación{% endblock %}
+{% block content %}
+<h1>Guarda estos códigos</h1>
+<p class="sub">Si pierdes el celular, cada uno te deja entrar una vez.</p>
+<div class="card">
+  <p class="msg warn">Solo los verás ahora. Cópialos o anótalos en un lugar seguro.</p>
+  <ul class="codigos">{% for c in codigos %}<li>{{ c }}</li>{% endfor %}</ul>
+  <a class="btn" href="{{ url_for('auth.inicio') }}">Ya los guardé</a>
+</div>
+{% endblock %}

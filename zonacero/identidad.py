@@ -17,15 +17,15 @@ def solicitudes():
     """Cuántas personas esperan respuesta (para el menú y el inicio)."""
     if not puede("usuarios.gestionar"):
         return 0
-    return get_db().execute("SELECT count(*) AS n FROM identificaciones WHERE resuelta_en IS NULL").fetchone()["n"]
+    return get_db().execute("SELECT count(*) AS n FROM usuarios WHERE solicitud_voluntario_en IS NOT NULL AND activo").fetchone()["n"]
 
 
 def descartar(usuario_id):
     """Da por resuelta la solicitud de esa persona. No hace commit; después hay que llamar a limpiar()."""
     db = get_db()
-    db.execute("UPDATE usuarios SET solicitud_voluntario_en=NULL WHERE id=%s", (usuario_id,))
+    db.execute("UPDATE identificaciones SET resuelta_en=now() WHERE usuario_id=%s AND resuelta_en IS NULL", (usuario_id,))
     return db.execute(
-        "UPDATE identificaciones SET resuelta_en=now() WHERE usuario_id=%s AND resuelta_en IS NULL", (usuario_id,)
+        "UPDATE usuarios SET solicitud_voluntario_en=NULL WHERE id=%s AND solicitud_voluntario_en IS NOT NULL", (usuario_id,)
     ).rowcount > 0
 
 
@@ -85,6 +85,23 @@ def solicitar():
     return render_template("voluntario.html", pendiente=pendiente)
 
 
+@bp.post("/voluntario/persona")
+@requiere("cuenta")
+@limiter.limit("10 per hour")
+def pedir_en_persona():
+    """Para quien prefiere no enviar fotos de su cédula ni de su cara."""
+    db = get_db()
+    if db.execute(
+        "UPDATE usuarios SET solicitud_voluntario_en=now() WHERE id=%s AND rol='ciudadano' AND solicitud_voluntario_en IS NULL",
+        (current_user.id,),
+    ).rowcount:
+        auditar("pedir voluntariado en persona", "usuario", current_user.id)
+        avisar(f"{current_user.nombre} quiere ser voluntario y que lo verifiquen en persona.", url_for("admin.usuarios"), roles=["admin"])
+        db.commit()
+        flash("Solicitud enviada. Te llamaremos para acordar dónde vernos.", "ok")
+    return redirect(url_for("identidad.solicitar"))
+
+
 @bp.post("/voluntario/retirar")
 @requiere("cuenta")
 def retirar():
@@ -92,7 +109,7 @@ def retirar():
         auditar("retirar solicitud de voluntariado", "usuario", current_user.id)
         get_db().commit()
         limpiar()
-        flash("Retiraste la solicitud y tus fotos se borran.", "ok")
+        flash("Retiraste la solicitud. Si enviaste fotos, se borran.", "ok")
     return redirect(url_for("auth.cuenta"))
 
 
@@ -154,4 +171,37 @@ def resolver(id):
     db.commit()
     limpiar()
     flash(f"{s['nombre']} ya es voluntario." if decision == "aprobar" else "Solicitud rechazada.", "ok")
+    return redirect(url_for("admin.usuarios"))
+
+
+@bp.post("/admin/usuarios/<int:id>/en-persona")
+@requiere("usuarios.gestionar")
+def verificar_en_persona(id):
+    db = get_db()
+    if not request.form.get("vi_documento"):
+        flash("Confirma que viste su documento en persona.", "bad")
+        return redirect(url_for("admin.usuarios"))
+    u = db.execute("SELECT nombre FROM usuarios WHERE id=%s AND rol='ciudadano' AND activo FOR UPDATE", (id,)).fetchone()
+    if u:
+        db.execute("UPDATE usuarios SET rol='voluntario', verificado_en=now(), verificado_por=%s WHERE id=%s", (current_user.id, id))
+        descartar(id)
+        auditar("verificar en persona", "usuario", id, {"rol": "ciudadano"}, {"rol": "voluntario"})
+        avisar("¡Ya eres voluntario de ZonaCero! Desde ahora recibirás las emergencias.", url_for("auth.inicio"), [id])
+        db.commit()
+        limpiar()
+        flash(f"{u['nombre']} ya es voluntario.", "ok")
+    return redirect(url_for("admin.usuarios"))
+
+
+@bp.post("/admin/usuarios/<int:id>/descartar")
+@requiere("usuarios.gestionar")
+def descartar_solicitud(id):
+    """Solo para quien pidió verse en persona: las que traen fotos se responden con un motivo."""
+    db = get_db()
+    con_fotos = db.execute("SELECT 1 FROM identificaciones WHERE usuario_id=%s AND resuelta_en IS NULL", (id,)).fetchone()
+    if not con_fotos and descartar(id):
+        auditar("rechazar voluntario", "usuario", id)
+        avisar("Tu solicitud de voluntario no fue aprobada. Puedes volver a intentarlo.", url_for("identidad.solicitar"), [id])
+        db.commit()
+        flash("Solicitud descartada.", "ok")
     return redirect(url_for("admin.usuarios"))

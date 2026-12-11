@@ -7,7 +7,7 @@
   <label>Documento de la familia<input name="documento" required inputmode="numeric" list="familias" autocomplete="off" value="{{ form.documento }}"></label>
   <datalist id="familias">{% for f in familias %}<option value="{{ f.documento }}">{{ f.sector }} · {{ f.integrantes }} personas</option>{% endfor %}</datalist>
   {% set sel = form.producto or elegido %}
-  <label>Producto<select name="producto" required>{% for d in lotes %}<option value="{{ d.id }}" {% if sel == d.id|string %}selected{% endif %}>{{ d.producto }} · quedan {{ d.cantidad|num }} {{ d.unidad }}{% if d.fecha_vencimiento %} · vence {{ d.fecha_vencimiento }}{% endif %}</option>{% endfor %}</select></label>
+  <label>Producto<select name="producto" required>{% for d in lotes %}<option value="{{ d.id }}" {% if sel == d.id|string %}selected{% endif %}>{{ d.producto }} · quedan {{ d.cantidad|num }} {{ d.unidad }}{% if d.fecha_vencimiento %} · vence {{ d.fecha_vencimiento|dia }}{% endif %}</option>{% endfor %}</select></label>
   <div class="two">
     <label>Cantidad<input name="cantidad" type="number" min="0.001" step="any" required value="{{ form.cantidad }}"></label>
     <label>Fecha<input name="fecha" type="date" required max="{{ hoy }}" value="{{ form.fecha or hoy }}"></label>

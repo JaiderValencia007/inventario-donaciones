@@ -21,7 +21,7 @@ HASH = generate_password_hash(CLAVE, "pbkdf2:sha256:1000")
 def app(tmp_path_factory):
     with psycopg.connect(URL, autocommit=True) as con:
         con.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
-    app = create_app({"DATABASE_URL": URL, "TESTING": True, "WTF_CSRF_ENABLED": False, "RATELIMIT_ENABLED": False})
+    app = create_app({"DATABASE_URL": URL, "TESTING": True, "WTF_CSRF_ENABLED": False, "RATELIMIT_ENABLED": False, "DOBLE_OBLIGATORIO": False})
     class AlInstante:
         """Envía los avisos en el momento, sin hilos."""
         def submit(self, f, *a):

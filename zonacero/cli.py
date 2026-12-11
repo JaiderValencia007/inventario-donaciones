@@ -35,9 +35,11 @@ def init_app(app):
             """INSERT INTO usuarios (nombre,email,password_hash,rol) VALUES (%s,%s,%s,'admin')
                ON CONFLICT (email) DO UPDATE SET rol='admin', activo=TRUE, password_hash=EXCLUDED.password_hash,
                  sesion_version=usuarios.sesion_version+1, solicitud_voluntario_en=NULL,
+                 totp_secreto=NULL, totp_ultimo=0,
                  fallos_login=0, bloqueado_hasta=NULL RETURNING id""",
             (nombre.strip(), email.strip().lower(), generate_password_hash(clave)),
         ).fetchone()
+        con.execute("DELETE FROM codigos_recuperacion WHERE usuario_id=%s", (fila["id"],))
         base.auditar("crear administrador", "usuario", fila["id"])
         con.commit()
         click.echo("Administrador listo.")

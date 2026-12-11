@@ -170,7 +170,7 @@ def test_entrega_reserva_foto_y_aprobacion(entrar, datos, sql):
     subir(vol, id)
     bod.post(f"/movimientos/{id}/aprobar")
     assert estado(sql, id) == "aprobado" and stock(sql, datos["arroz"]) == 6
-    assert str(hoy()) in bod.get("/familias").text
+    assert "hoy</td>" in bod.get("/familias").text
 
 
 def test_rechazar_o_cancelar_libera_la_reserva(entrar, datos, sql):

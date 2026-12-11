@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Código{% endblock %}
+{% block content %}
+<h1>Escribe tu código</h1>
+<p class="sub">Abre la app de códigos en tu celular y copia los 6 números de ZonaCero.</p>
+<form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Código<input name="codigo" required maxlength="30" autocomplete="one-time-code" autocapitalize="off" autofocus></label>
+  <div class="actions"><button>Entrar</button><a class="btn ghost" href="{{ url_for('auth.login') }}">Volver</a></div>
+  <small>¿Perdiste el celular? Escribe uno de tus códigos de recuperación o pide ayuda a otro administrador.</small>
+</form>
+{% endblock %}
