@@ -1,0 +1,16 @@
+<div class="table">
+<table>
+<thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th class="r">Cantidad</th><th>Detalle</th><th>Registró</th><th>Revisó</th><th>Estado</th><th></th></tr></thead>
+<tbody>
+{% for m in rows %}
+{% set visible = puede('movimientos.ver_todos') or m.registrado_por == current_user.id %}
+<tr>
+  <td data-l="Fecha">{{ m.fecha }}</td><td data-l="Tipo">{{ TIPOS[m.tipo] }}</td><td data-l="Producto"><b>{{ m.producto }}</b></td>
+  <td data-l="Cantidad" class="r">{{ '+' if m.delta > 0 else ('−' if m.delta < 0) }}{{ m.cantidad|num }} {{ m.unidad }}</td>
+  <td data-l="Detalle"><div>{% if visible %}{% if m.documento %}Familia {{ m.documento }}{% elif m.persona %}{{ m.persona }}{% elif m.motivo %}{{ m.motivo }}{% else %}—{% endif %}{% else %}—{% endif %}{% if m.por_devolver %}<br><span class="tag warn">Faltan {{ m.por_devolver|num }} por devolver</span>{% endif %}</div></td>
+  <td data-l="Registró">{{ m.registro or '—' }}</td><td data-l="Revisó">{{ m.reviso or '—' }}</td>
+  <td data-l="Estado"><div><span class="tag {{ ESTADOS[m.estado][1] }}">{{ ESTADOS[m.estado][0] }}</span>{% if m.estado == 'pendiente' and not m.fotos and m.tipo in ('recepcion','entrega','prestamo','devolucion') %} <span class="tag bad">Falta foto</span>{% endif %}</div></td>
+  <td class="act">{% if visible %}<a href="{{ url_for('movimientos.detalle', id=m.id) }}">{{ 'Revisar' if m.estado == 'pendiente' and puede('movimientos.aprobar') and m.registrado_por != current_user.id else 'Ver' }}</a>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="9" class="empty">No hay registros.</td></tr>{% endfor %}
+</tbody></table></div>

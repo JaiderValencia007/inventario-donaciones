@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 import click
 from werkzeug.security import generate_password_hash
 
-from . import db as base
+from . import db as base, fotos
 from .permisos import ROLES
 from .util import hoy
 
@@ -17,6 +17,8 @@ def init_app(app):
     def migrar():
         """Crea o actualiza las tablas."""
         click.echo(", ".join(base.migrar()) or "La base ya está al día.")
+        if aviso := fotos.crear_bucket():
+            click.echo(f"AVISO: {aviso}", err=True)
 
     @app.cli.command("crear-admin")
     @click.option("--nombre", prompt=True)
@@ -65,7 +67,7 @@ def init_app(app):
             ],
         )
         cur.executemany(
-            "INSERT INTO donaciones (producto,categoria,cantidad,unidad,donante,fecha_recepcion,fecha_vencimiento) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            "INSERT INTO donaciones (producto,categoria,cantidad,unidad,donante,fecha_recepcion,fecha_vencimiento,activo) VALUES (%s,%s,%s,%s,%s,%s,%s,TRUE)",
             [
                 ("Arroz", "Granos y abarrotes", 55, "kg", "Tienda Don Julio", d(-6), d(120)),
                 ("Fríjol", "Granos y abarrotes", 24, "kg", "Supermercado El Vecino", d(-5), d(200)),
@@ -73,7 +75,14 @@ def init_app(app):
                 ("Pan tajado", "Panadería", 20, "und", "Panadería La Espiga", d(-1), d(2)),
                 ("Plátano", "Frutas y verduras", 40, "und", "Fruver Los Andes", d(-2), d(6)),
                 ("Tomate", "Frutas y verduras", 12, "kg", "Fruver Los Andes", d(-7), d(-1)),
+                ("Suero fisiológico", "Insumos médicos", 30, "und", "Farmacia Central", d(-3), d(400)),
+                ("Camilla", "Equipos de rescate", 4, "und", "Cruz Roja", d(-10), None),
             ],
+        )
+        con.execute("UPDATE donaciones SET tipo='equipo' WHERE producto='Camilla'")
+        con.execute(
+            """INSERT INTO movimientos (donacion_id,tipo,cantidad,delta,estado,fecha,resuelto_en)
+               SELECT id,'recepcion',cantidad,cantidad,'aprobado',fecha_recepcion,now() FROM donaciones"""
         )
         con.commit()
         click.echo(f"Usuarios: {', '.join(r + '@demo.co' for r in ROLES)}. Contraseña: {CLAVE_DEMO}")

@@ -17,7 +17,7 @@
       {% if current_user.is_authenticated %}
         {% if puede('inventario.ver') %}{{ item('inventario.donaciones', 'Donaciones', bp == 'inventario') }}{% endif %}
         {% if puede('familias.ver') %}{{ item('familias.lista', 'Familias', bp == 'familias') }}{% endif %}
-        {% if puede('entregas.ver') %}{{ item('entregas.lista', 'Entregas', bp == 'entregas') }}{% endif %}
+        {% if puede('movimientos.registrar') %}<a href="{{ url_for('movimientos.lista') }}" {% if bp == 'movimientos' %}aria-current="page"{% endif %}>{{ 'Movimientos' if puede('movimientos.ver_todos') else 'Mis registros' }}{% set n = pendientes() %}{% if n %} <span class="badge" title="Por aprobar">{{ n }}</span>{% endif %}</a>{% endif %}
         {% if puede('usuarios.gestionar') %}{{ item('admin.usuarios', 'Usuarios', bp == 'admin' and ep != 'admin.auditoria') }}{% endif %}
         {% if puede('auditoria.ver') %}{{ item('admin.auditoria', 'Auditoría', ep == 'admin.auditoria') }}{% endif %}
         {{ item('auth.cuenta', 'Mi cuenta', bp == 'auth') }}
@@ -35,5 +35,10 @@
   {% block content %}{% endblock %}
 </main>
 <footer class="wrap">ZonaCero · Universidad Antonio José Camacho · <a href="{{ url_for('auth.privacidad') }}">Tratamiento de datos</a></footer>
+<script>
+// Evita registrar dos veces por doble clic.
+addEventListener('submit', e => { if (!e.defaultPrevented) setTimeout(() => e.target.querySelectorAll('button').forEach(b => b.disabled = true)) });
+addEventListener('pageshow', () => document.querySelectorAll('button:disabled').forEach(b => b.disabled = false));
+</script>
 </body>
 </html>

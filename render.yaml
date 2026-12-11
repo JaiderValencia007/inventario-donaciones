@@ -14,3 +14,7 @@ services:
         generateValue: true
       - key: DATABASE_URL # Supabase > Connect > Session pooler
         sync: false
+      - key: SUPABASE_URL # https://<proyecto>.supabase.co
+        sync: false
+      - key: SUPABASE_SECRET_KEY # Supabase > Settings > API Keys > Secret keys
+        sync: false

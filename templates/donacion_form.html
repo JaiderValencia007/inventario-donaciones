@@ -1,18 +1,21 @@
-{% extends "base.html" %}{% block title %}{{ 'Editar' if id else 'Nueva' }} donación{% endblock %}
+{% extends "base.html" %}{% block title %}{{ 'Editar producto' if id else 'Nueva recepción' }}{% endblock %}
 {% block content %}
-<h1>{{ 'Editar donación #' ~ id if id else 'Nueva donación' }}</h1>
-<form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label>Producto<input name="producto" required value="{{ val(row,'producto') }}" placeholder="Ej.: Lentejas"></label>
+<h1>{{ 'Editar producto' if id else 'Registrar recepción' }}</h1>
+<p class="sub">{{ 'La cantidad se corrige con un ajuste.' if id else 'Sumará al inventario cuando otra persona la apruebe.' }}</p>
+<form class="card form" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Producto<input name="producto" required maxlength="100" value="{{ val(row,'producto') }}" placeholder="Ej.: Lentejas, camilla, suero"></label>
+  {% if not id %}<label>Uso<select name="tipo">{% for c, t in clases.items() %}<option value="{{ c }}" {% if val(row,'tipo')==c %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>{% endif %}
   <label>Categoría<select name="categoria">{% for c in categorias %}<option {% if val(row,'categoria')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-  <div class="two">
-    <label>Cantidad<input name="cantidad" type="number" min="0" step="any" required value="{{ val(row,'cantidad') }}"></label>
+  {% if not id %}<div class="two">
+    <label>Cantidad<input name="cantidad" type="number" min="0.001" step="any" required value="{{ val(row,'cantidad') }}"></label>
     <label>Unidad<select name="unidad">{% for u in unidades %}<option {% if val(row,'unidad')==u %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></label>
-  </div>
-  <label>Donante<input name="donante" required value="{{ val(row,'donante') }}" placeholder="Comercio u organización"></label>
+  </div>{% endif %}
+  <label>Donante<input name="donante" required maxlength="100" value="{{ val(row,'donante') }}" placeholder="Comercio, persona u organización"></label>
   <div class="two">
-    <label>Fecha de recepción<input name="fecha_recepcion" type="date" required value="{{ val(row,'fecha_recepcion', hoy) }}"></label>
-    <label>Fecha de vencimiento<input name="fecha_vencimiento" type="date" required value="{{ val(row,'fecha_vencimiento') }}"></label>
+    <label>Fecha de recepción<input name="fecha_recepcion" type="date" required max="{{ hoy }}" value="{{ val(row,'fecha_recepcion', hoy) }}"></label>
+    <label>Fecha de vencimiento<input name="fecha_vencimiento" type="date" value="{{ val(row,'fecha_vencimiento') }}"><small>Obligatoria en alimentos y medicamentos.</small></label>
   </div>
-  <div class="actions"><button>Guardar</button><a class="btn ghost" href="{{ url_for('inventario.donaciones') }}">Cancelar</a></div>
+  {% if not id %}{% set etiqueta = 'Fotos de lo recibido' %}{% set requerida = true %}<label>{{ etiqueta }}<input name="fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple {{ 'required' if requerida }}><small>Máximo {{ max_fotos }}. No muestres rostros de menores ni documentos de identidad.</small></label>{% endif %}
+  <div class="actions"><button>{{ 'Guardar' if id else 'Registrar' }}</button><a class="btn ghost" href="{{ url_for('inventario.donaciones') }}">Cancelar</a></div>
 </form>
 {% endblock %}

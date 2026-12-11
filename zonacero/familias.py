@@ -15,7 +15,7 @@ def lista():
     q = buscado()
     rows = get_db().execute(
         """SELECT f.*, MAX(e.fecha) AS ultima_entrega FROM familias f
-           LEFT JOIN entregas e ON e.familia_id = f.id
+           LEFT JOIN movimientos e ON e.familia_id = f.id AND e.tipo = 'entrega' AND e.estado = 'aprobado'
            WHERE f.documento ILIKE %s OR f.sector ILIKE %s
            GROUP BY f.id ORDER BY f.sector, f.documento""",
         (f"%{q}%",) * 2,

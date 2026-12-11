@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Movimientos{% endblock %}
+{% block content %}
+{% set editable = true %}
+{% with metodo="post", titulo='Movimientos' if puede('movimientos.ver_todos') else 'Mis registros', subtitulo="Todo lo que entra y sale. Lo pendiente aparece primero.", nuevo=url_for('movimientos.entrega'), boton="Nueva entrega", buscar="Buscar por producto, persona o documento" %}{% include "_list_head.html" %}{% endwith %}
+<p class="filtros">
+  {% for t, e, n in [(none, none, 'Todos'), (none, 'pendiente', 'Pendientes'), ('entrega', none, 'Entregas'), ('recepcion', none, 'Recepciones'), ('prestamo', none, 'Préstamos')] %}
+  <a href="{{ url_for('movimientos.lista', tipo=t, estado=e) }}" {% if t == tipo and e == estado %}aria-current="page"{% endif %}>{{ n }}</a>
+  {% endfor %}
+</p>
+{% include "_movimientos.html" %}
+{% if rows|length == limite %}<p class="sub">Se muestran los {{ limite }} primeros. Usa la búsqueda para encontrar los demás.</p>{% endif %}
+{% endblock %}

@@ -17,6 +17,8 @@ ERRORES = {
     400: "La página expiró o la solicitud no es válida. Vuelve atrás, recarga e intenta de nuevo.",
     403: "Tu cuenta no tiene permiso para ver esto.",
     404: "No encontramos lo que buscas.",
+    413: "Las fotos pesan demasiado. Sube menos a la vez.",
+    503: "El servicio de fotos no responde. Intenta en un momento.",
     429: "Demasiados intentos. Espera un rato y vuelve a probar.",
 }
 
@@ -32,7 +34,9 @@ def create_app(config=None):
         SESSION_COOKIE_SECURE=produccion,
         SESSION_COOKIE_SAMESITE="Lax",
         PERMANENT_SESSION_LIFETIME=timedelta(days=14),
-        MAX_CONTENT_LENGTH=1024 * 1024,
+        MAX_CONTENT_LENGTH=40 * 1024 * 1024,  # hasta 5 fotos de celular
+        SUPABASE_URL=os.environ.get("SUPABASE_URL", "").strip(),
+        SUPABASE_SECRET_KEY=os.environ.get("SUPABASE_SECRET_KEY", "").strip(),
         WTF_CSRF_TIME_LIMIT=None,  # dura lo que la sesión
         RATELIMIT_STORAGE_URI="memory://",
     )
@@ -40,19 +44,20 @@ def create_app(config=None):
     if produccion:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from . import admin, auth, cli, db, entregas, familias, inventario, permisos, util
+    from . import admin, auth, cli, db, familias, inventario, movimientos, permisos, util
 
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
-    for modulo in (auth, admin, inventario, familias, entregas):
+    for modulo in (auth, admin, inventario, movimientos, familias):
         app.register_blueprint(modulo.bp)
     cli.init_app(app)
 
     app.before_request(permisos.verificar_acceso)
     app.jinja_env.globals.update(
-        estado_vencimiento=util.estado_vencimiento, val=util.val, puede=permisos.puede, ROLES=permisos.ROLES
+        estado_vencimiento=util.estado_vencimiento, val=util.val, puede=permisos.puede, ROLES=permisos.ROLES,
+        TIPOS=movimientos.TIPOS, ESTADOS=movimientos.ESTADOS, pendientes=movimientos.pendientes,
     )
     app.jinja_env.filters.update(num=util.num, hora=util.hora)
 

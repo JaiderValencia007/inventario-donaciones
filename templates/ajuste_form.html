@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Ajustar cantidad{% endblock %}
+{% block content %}
+<h1>Ajustar {{ lote.producto }}</h1>
+<p class="sub">Hay {{ lote.cantidad|num }} {{ lote.unidad }} disponibles. Otra persona debe aprobar el ajuste.</p>
+<form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="two">
+    <label>Acción<select name="sentido"><option value="restar">Restar</option><option value="sumar" {% if form.sentido == 'sumar' %}selected{% endif %}>Sumar</option></select></label>
+    <label>Cantidad<input name="cantidad" type="number" min="0.001" step="any" required value="{{ form.cantidad }}"></label>
+  </div>
+  <label>Motivo<input name="motivo" required maxlength="300" value="{{ form.motivo }}" placeholder="Ej.: se dañó, se venció, error al contar"></label>
+  <div class="actions"><button>Registrar ajuste</button><a class="btn ghost" href="{{ url_for('inventario.producto', id=lote.id) }}">Cancelar</a></div>
+</form>
+{% endblock %}

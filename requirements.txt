@@ -5,3 +5,4 @@ Flask-Limiter>=4,<5
 psycopg[binary,pool]>=3.2,<4
 tzdata
 gunicorn>=22
+Pillow>=11

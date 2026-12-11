@@ -13,12 +13,12 @@ ROLES = {
 PERMISOS = {
     "cuenta": set(ROLES),
     "inventario.ver": {"voluntario", "bodega", "coordinador", "admin"},
-    # Voluntarios y coordinadores registrarán recepciones y entregas en el Sprint 2, cuando exista la aprobación.
-    "inventario.editar": {"bodega", "admin"},
+    "inventario.ajustar": {"bodega", "admin"},
+    "movimientos.registrar": {"voluntario", "bodega", "coordinador", "admin"},
+    "movimientos.ver_todos": {"bodega", "coordinador", "admin"},  # los demás solo ven lo que registraron
+    "movimientos.aprobar": {"bodega", "admin"},
     "familias.ver": {"bodega", "coordinador", "admin"},
     "familias.editar": {"coordinador", "admin"},
-    "entregas.ver": {"bodega", "coordinador", "admin"},
-    "entregas.editar": {"bodega", "admin"},
     "usuarios.gestionar": {"admin"},
     "auditoria.ver": {"admin"},
 }

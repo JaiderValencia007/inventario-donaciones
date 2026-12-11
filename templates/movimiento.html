@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% block title %}{{ TIPOS[m.tipo] }} #{{ m.id }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{{ TIPOS[m.tipo] }} #{{ m.id }}</h1><p class="sub"><span class="tag {{ ESTADOS[m.estado][1] }}">{{ ESTADOS[m.estado][0] }}</span></p></div>
+  <a class="btn ghost" href="{{ url_for('movimientos.lista') }}">Volver</a>
+</div>
+<dl class="card datos">
+  <dt>Producto</dt><dd><a href="{{ url_for('inventario.producto', id=m.donacion_id) }}">{{ m.producto }}</a></dd>
+  <dt>Cantidad</dt><dd>{{ '+' if m.delta > 0 else ('−' if m.delta < 0) }}{{ m.cantidad|num }} {{ m.unidad }}</dd>
+  <dt>Fecha</dt><dd>{{ m.fecha }}</dd>
+  {% if m.documento %}<dt>Familia</dt><dd>{{ m.documento }} · {{ m.sector }}</dd>{% endif %}
+  {% if m.persona %}<dt>{{ 'Entrega' if m.tipo == 'entrega' else 'Lo tiene' }}</dt><dd>{{ m.persona }}</dd>{% endif %}
+  {% if m.motivo %}<dt>Motivo</dt><dd>{{ m.motivo }}</dd>{% endif %}
+  {% if m.refiere_a %}<dt>Corresponde a</dt><dd><a href="{{ url_for('movimientos.detalle', id=m.refiere_a) }}">Registro #{{ m.refiere_a }}</a></dd>{% endif %}
+  {% if m.por_devolver is not none %}<dt>Por devolver</dt><dd>{{ m.por_devolver|num }} {{ m.unidad }}</dd>{% endif %}
+  <dt>Registró</dt><dd>{{ m.registro or '—' }} · {{ m.registrado_en|hora }}</dd>
+  {% if m.resuelto_en %}<dt>Revisó</dt><dd>{{ m.reviso or '—' }} · {{ m.resuelto_en|hora }}</dd>{% endif %}
+  {% if m.motivo_rechazo %}<dt>Motivo del rechazo</dt><dd>{{ m.motivo_rechazo }}</dd>{% endif %}
+</dl>
+
+{% if evidencias or exige_foto %}
+<h2>Evidencias</h2>
+<div class="card">
+  {% if evidencias %}<div class="fotos">{% for e in evidencias %}<a href="{{ url_for('movimientos.evidencia', id=e.id) }}" target="_blank"><img src="{{ url_for('movimientos.evidencia', id=e.id) }}" alt="Evidencia subida por {{ e.nombre }}" loading="lazy"></a>{% endfor %}</div>
+  {% else %}<p class="sub">Todavía no hay fotos.{% if m.estado == 'pendiente' %} Sin foto no se puede aprobar.{% endif %}</p>{% endif %}
+  {% if propio and m.estado == 'pendiente' and evidencias|length < max_fotos %}
+  <form class="form" method="post" enctype="multipart/form-data" action="{{ url_for('movimientos.subir_evidencias', id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% set etiqueta = 'Agregar fotos' %}{% set requerida = true %}<label>{{ etiqueta }}<input name="fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple {{ 'required' if requerida }}><small>Máximo {{ max_fotos }}. No muestres rostros de menores ni documentos de identidad.</small></label>
+    <div class="actions"><button>Subir</button></div>
+  </form>{% endif %}
+</div>
+{% endif %}
+
+{% if m.estado == 'pendiente' and propio %}
+<h2>En espera</h2>
+<div class="card"><p>Otra persona debe aprobar este registro: nadie aprueba lo que registró.</p>
+  <form method="post" action="{{ url_for('movimientos.cancelar', id=m.id) }}" onsubmit="return confirm('¿Cancelar este registro?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Cancelar registro</button></form></div>
+{% elif m.estado == 'pendiente' and puede('movimientos.aprobar') %}
+<h2>Revisar</h2>
+<div class="card">
+  {% if not exige_foto or evidencias %}<form method="post" action="{{ url_for('movimientos.aprobar', id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Aprobar</button></form>
+  {% else %}<p>Falta la foto de quien lo registró para poder aprobar.</p>{% endif %}
+  <form class="form" method="post" action="{{ url_for('movimientos.rechazar', id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Motivo del rechazo<input name="motivo" required maxlength="300"></label>
+    <div class="actions"><button class="ghost">Rechazar</button></div>
+  </form>
+</div>
+{% endif %}
+
+{% if m.por_devolver and puede('inventario.ajustar') %}
+<h2>Registrar devolución</h2>
+<form class="card form" method="post" action="{{ url_for('movimientos.devolver', id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="two">
+    <label>Qué pasó<select name="tipo"><option value="devolucion">Lo devolvieron</option><option value="perdida">Se dañó o se perdió</option></select></label>
+    <label>Cantidad<input name="cantidad" type="number" min="1" step="1" max="{{ m.por_devolver|num }}" value="{{ m.por_devolver|num }}" required></label>
+  </div>
+  <label>Observación<input name="motivo" maxlength="300"><small>Obligatoria si se dañó o se perdió.</small></label>
+  <div class="actions"><button>Registrar</button></div>
+</form>
+{% endif %}
+
+{% if relacionados %}<h2>Registros relacionados</h2>{% with rows = relacionados %}{% include "_movimientos.html" %}{% endwith %}{% endif %}
+
+{% if anulable and puede('inventario.ajustar') %}
+<h2>Anular</h2>
+<form class="card form" method="post" action="{{ url_for('movimientos.anular', id=m.id) }}" onsubmit="return confirm('¿Pedir la anulación de este registro?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Motivo<input name="motivo" required maxlength="300"><small>No se borra: se revierte y queda en el historial. Otra persona debe aprobarlo.</small></label>
+  <div class="actions"><button class="ghost">Pedir anulación</button></div>
+</form>
+{% endif %}
+{% endblock %}

@@ -6,8 +6,9 @@ from flask import request
 
 BOGOTA = ZoneInfo("America/Bogota")
 
-CATEGORIAS = ["Granos y abarrotes", "Frutas y verduras", "Lácteos y refrigerados", "Panadería", "Aseo"]
-UNIDADES = ["kg", "L", "und"]
+CON_VENCIMIENTO = ["Granos y abarrotes", "Frutas y verduras", "Lácteos y refrigerados", "Panadería", "Hidratación", "Medicamentos"]
+CATEGORIAS = CON_VENCIMIENTO + ["Insumos médicos", "Equipos de rescate", "Aseo", "Abrigo y cobijas"]
+UNIDADES = ["und", "caja", "kg", "L"]
 SECTORES = ["Pampalinda", "Cuarto de Legua", "El Refugio", "Santa Isabel", "Nápoles"]
 PRIORIDADES = ["Niños menores de 5 años", "Adulto mayor", "Persona con discapacidad", "Madre gestante", "Ninguna"]
 
@@ -28,6 +29,8 @@ def num(valor):
 
 
 def estado_vencimiento(fecha_vencimiento):
+    if fecha_vencimiento is None:
+        return "Sin vencimiento", "ok"
     dias = (fecha_vencimiento - hoy()).days
     if dias < 0:
         return "Vencido", "bad"
@@ -43,6 +46,8 @@ def val(row, name, default=""):
     if row is None or name not in row.keys():
         return default
     v = row[name]
+    if v is None:
+        return default
     return num(v) if isinstance(v, Decimal) else v
 
 

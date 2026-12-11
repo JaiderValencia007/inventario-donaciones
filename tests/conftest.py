@@ -7,7 +7,7 @@ import pytest
 from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash
 
-from zonacero import create_app, db
+from zonacero import create_app, db, fotos
 from zonacero.permisos import ROLES
 
 URL = os.environ.get("TEST_DATABASE_URL", "postgresql://zonacero:zonacero@127.0.0.1:5433/zonacero_test")
@@ -17,10 +17,11 @@ HASH = generate_password_hash(CLAVE, "pbkdf2:sha256:1000")
 
 
 @pytest.fixture(scope="session")
-def app():
+def app(tmp_path_factory):
     with psycopg.connect(URL, autocommit=True) as con:
         con.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
     app = create_app({"DATABASE_URL": URL, "TESTING": True, "WTF_CSRF_ENABLED": False, "RATELIMIT_ENABLED": False})
+    fotos.LOCAL = tmp_path_factory.mktemp("evidencias")
     with app.app_context():
         db.migrar()
     yield app
@@ -31,7 +32,7 @@ def app():
 def sql(app):
     """Conexión directa para preparar datos y revisar resultados."""
     with psycopg.connect(URL, autocommit=True, row_factory=dict_row) as con:
-        con.execute("TRUNCATE usuarios, enlaces_clave, auditoria, familias, donaciones, entregas RESTART IDENTITY CASCADE")
+        con.execute("TRUNCATE usuarios, enlaces_clave, auditoria, familias, donaciones, movimientos, evidencias RESTART IDENTITY CASCADE")
         yield con
 
 
@@ -57,13 +58,15 @@ def entrar(app, usuarios):
 
 @pytest.fixture()
 def datos(sql):
-    def lote(producto, vence):
-        return sql.execute(
-            """INSERT INTO donaciones (producto,categoria,cantidad,unidad,donante,fecha_recepcion,fecha_vencimiento)
-               VALUES (%s,'Aseo',10,'kg','X','2020-01-01',%s) RETURNING id""",
-            (producto, vence),
+    def lote(producto, vence, tipo="consumible"):
+        id = sql.execute(
+            """INSERT INTO donaciones (producto,categoria,cantidad,unidad,donante,fecha_recepcion,fecha_vencimiento,tipo,activo)
+               VALUES (%s,'Aseo',10,'kg','X','2020-01-01',%s,%s,TRUE) RETURNING id""",
+            (producto, vence, tipo),
         ).fetchone()["id"]
+        sql.execute("INSERT INTO movimientos (donacion_id,tipo,cantidad,delta,estado,fecha) VALUES (%s,'recepcion',10,10,'aprobado','2020-01-01')", (id,))
+        return id
     familia = sql.execute(
         "INSERT INTO familias (documento,sector,integrantes,prioridad,necesidad) VALUES ('1234567','Nápoles',3,'Ninguna','Aseo') RETURNING id"
     ).fetchone()["id"]
-    return {"familia": familia, "arroz": lote("Arroz", "2099-01-01"), "vencido": lote("Pan", "2020-02-01")}
+    return {"familia": familia, "arroz": lote("Arroz", "2099-01-01"), "vencido": lote("Pan", "2020-02-01"), "camilla": lote("Camilla", None, "equipo")}

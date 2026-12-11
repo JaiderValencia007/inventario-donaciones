@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}{{ lote.producto }}{% endblock %}
+{% block content %}
+{% set est = estado_vencimiento(lote.fecha_vencimiento) %}
+<div class="head">
+  <div><h1>{{ lote.producto }}</h1><p class="sub">{{ lote.categoria }} · Donado por {{ lote.donante }}{% if lote.fecha_vencimiento %} · Vence el {{ lote.fecha_vencimiento }}{% endif %}</p></div>
+  <div class="actions">
+    {% if lote.activo and lote.cantidad and est[0] != 'Vencido' %}
+      {% if lote.tipo == 'consumible' and puede('movimientos.registrar') %}<a class="btn" href="{{ url_for('movimientos.entrega', producto=lote.id) }}">Entregar</a>{% endif %}
+      {% if lote.tipo == 'equipo' and puede('inventario.ajustar') %}<a class="btn" href="{{ url_for('movimientos.prestamo', id=lote.id) }}">Prestar</a>{% endif %}
+    {% endif %}
+    {% if puede('inventario.ajustar') %}{% if lote.activo %}<a class="btn ghost" href="{{ url_for('movimientos.ajuste', id=lote.id) }}">Ajustar cantidad</a>{% endif %}<a class="btn ghost" href="{{ url_for('inventario.editar', id=lote.id) }}">Editar datos</a>{% endif %}
+  </div>
+</div>
+<p class="card"><b>{{ lote.cantidad|num }} {{ lote.unidad }}</b> disponibles {% if not lote.activo %}<span class="tag warn">Recepción sin aprobar</span>{% else %}<span class="tag {{ est[1] }}">{{ est[0] }}</span>{% endif %}</p>
+<h2>Historial</h2>
+{% include "_movimientos.html" %}
+{% endblock %}

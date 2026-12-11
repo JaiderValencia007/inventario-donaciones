@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Prestar equipo{% endblock %}
+{% block content %}
+<h1>Prestar {{ lote.producto }}</h1>
+<p class="sub">Hay {{ lote.cantidad|num }} {{ lote.unidad }} disponibles.</p>
+<form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Cantidad<input name="cantidad" type="number" min="1" step="1" max="{{ lote.cantidad|num }}" required value="{{ form.cantidad or 1 }}"></label>
+  <label>Quién lo recibe<input name="persona" required maxlength="150" value="{{ form.persona }}" placeholder="Nombre y teléfono"></label>
+  <label>Para qué (opcional)<input name="motivo" maxlength="300" value="{{ form.motivo }}"></label>
+  <div class="actions"><button>Registrar préstamo</button><a class="btn ghost" href="{{ url_for('inventario.producto', id=lote.id) }}">Cancelar</a></div>
+</form>
+{% endblock %}

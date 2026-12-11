@@ -1,15 +1,18 @@
-{% extends "base.html" %}{% block title %}{{ 'Editar' if id else 'Nueva' }} entrega{% endblock %}
+{% extends "base.html" %}{% block title %}Nueva entrega{% endblock %}
 {% block content %}
-<h1>{{ 'Editar entrega #' ~ id if id else 'Nueva entrega' }}</h1>
-{% if not familias or not donaciones %}<p class="msg warn">Para registrar una entrega necesitas al menos una familia y una donación vigente con existencias.</p>{% endif %}
+<h1>Nueva entrega</h1>
+<p class="sub">La cantidad queda reservada. Después subes la foto y otra persona la aprueba.</p>
+{% if not lotes %}<p class="msg warn">No hay productos disponibles para entregar.</p>{% endif %}
 <form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label>Familia<select name="familia_id" required>{% for f in familias %}<option value="{{ f.id }}" {% if val(row,'familia_id')|string==f.id|string %}selected{% endif %}>{{ f.documento }} · {{ f.sector }} · {{ f.integrantes }} personas</option>{% endfor %}</select></label>
-  <label>Producto (ordenado por vencimiento)<select name="donacion_id" required>{% for d in donaciones %}<option value="{{ d.id }}" {% if val(row,'donacion_id')|string==d.id|string %}selected{% endif %}>{{ d.producto }} · quedan {{ d.cantidad|num }} {{ d.unidad }} · vence {{ d.fecha_vencimiento }}</option>{% endfor %}</select></label>
+  <label>Documento de la familia<input name="documento" required inputmode="numeric" list="familias" autocomplete="off" value="{{ form.documento }}"></label>
+  <datalist id="familias">{% for f in familias %}<option value="{{ f.documento }}">{{ f.sector }} · {{ f.integrantes }} personas</option>{% endfor %}</datalist>
+  {% set sel = form.producto or elegido %}
+  <label>Producto<select name="producto" required>{% for d in lotes %}<option value="{{ d.id }}" {% if sel == d.id|string %}selected{% endif %}>{{ d.producto }} · quedan {{ d.cantidad|num }} {{ d.unidad }}{% if d.fecha_vencimiento %} · vence {{ d.fecha_vencimiento }}{% endif %}</option>{% endfor %}</select></label>
   <div class="two">
-    <label>Cantidad<input name="cantidad" type="number" min="0.01" step="any" required value="{{ val(row,'cantidad') }}"></label>
-    <label>Fecha<input name="fecha" type="date" required value="{{ val(row,'fecha', hoy) }}"></label>
+    <label>Cantidad<input name="cantidad" type="number" min="0.001" step="any" required value="{{ form.cantidad }}"></label>
+    <label>Fecha<input name="fecha" type="date" required max="{{ hoy }}" value="{{ form.fecha or hoy }}"></label>
   </div>
-  <label>Responsable de la entrega<input name="responsable" required value="{{ val(row,'responsable') }}" placeholder="Nombre del voluntario"></label>
-  <div class="actions"><button>Guardar</button><a class="btn ghost" href="{{ url_for('entregas.lista') }}">Cancelar</a></div>
+  <label>Quién entrega<input name="responsable" required maxlength="100" value="{{ form.responsable or current_user.nombre }}"></label>
+  <div class="actions"><button>Registrar</button><a class="btn ghost" href="{{ url_for('movimientos.lista') }}">Cancelar</a></div>
 </form>
 {% endblock %}

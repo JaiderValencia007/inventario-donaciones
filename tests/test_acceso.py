@@ -11,11 +11,11 @@ REGISTRO = {"nombre": "Ana", "correo": "Ana@X.co", "teléfono": "3001234567", "c
 ESPERADO = {
     "/cuenta": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
     "/donaciones": {"voluntario", "bodega", "coordinador", "admin"},
-    "/donaciones/nueva": {"bodega", "admin"},
+    "/donaciones/nueva": {"voluntario", "bodega", "coordinador", "admin"},
+    "/movimientos": {"voluntario", "bodega", "coordinador", "admin"},
+    "/movimientos/entrega": {"voluntario", "bodega", "coordinador", "admin"},
     "/familias": {"bodega", "coordinador", "admin"},
     "/familias/nueva": {"coordinador", "admin"},
-    "/entregas": {"bodega", "coordinador", "admin"},
-    "/entregas/nueva": {"bodega", "admin"},
     "/admin/usuarios": {"admin"},
     "/admin/auditoria": {"admin"},
 }
