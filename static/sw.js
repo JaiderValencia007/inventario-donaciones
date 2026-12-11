@@ -1,9 +1,9 @@
 // Solo guarda archivos estáticos: nunca páginas con datos personales.
-const CACHE = 'zonacero-1';
+const CACHE = 'zonacero-2';
 const SIN_CONEXION = '/static/sin-conexion.html';
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll([SIN_CONEXION, '/static/style.css', '/static/logo.png'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll([SIN_CONEXION, '/static/style.css', '/static/logo.png', '/static/cola.js', '/static/vista.js'])));
   self.skipWaiting();
 });
 

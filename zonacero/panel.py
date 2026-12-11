@@ -45,7 +45,7 @@ def mostrar():
     return render_template(
         "panel.html", emergencias=emergencias.listar_activas()[:5], por_aprobar=movimientos.pendientes(),
         sin_verificar=emergencias.por_verificar(), por_vencer=por_vencer, stock_bajo=stock_bajo, prestamos=prestamos,
-        por_revisar=identidad.solicitudes(), compromisos=compromisos,
+        por_revisar=identidad.solicitudes(), presencia=emergencias.mi_presencia(), compromisos=compromisos,
     )
 
 

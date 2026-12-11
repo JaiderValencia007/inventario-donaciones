@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Mi zona{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">{% endblock %}
+{% block final %}<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script><script src="{{ url_for('static', filename='mapa.js') }}"></script>{% endblock %}
+{% block content %}
+<h1>Mi zona</h1>
+<p class="sub">Recibe avisos de las emergencias cercanas. Si nadie responde, te avisaremos también de las lejanas.</p>
+<form class="card form" id="zona" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>¿Hasta qué distancia?<select name="km"><option value="">Quiero todas</option>{% for k in distancias %}<option value="{{ k }}" {% if k == zona.zona_km %}selected{% endif %}>{{ k }} km</option>{% endfor %}</select></label>
+  <div id="zona-mapa" {% if not zona.zona_km %}hidden{% endif %}>
+    <p class="sub" id="estado-zona" role="status">Toca el mapa en el centro de tu zona, por ejemplo tu barrio.</p>
+    <div id="mapa" class="chico" aria-label="Mapa para elegir tu zona"></div>
+    <div class="actions" style="margin-top:8px"><button type="button" class="ghost" id="gps-zona">Usar mi ubicación</button></div>
+  </div>
+  <input type="hidden" name="lat" value="{{ zona.zona_lat if zona.zona_lat is not none }}"><input type="hidden" name="lng" value="{{ zona.zona_lng if zona.zona_lng is not none }}">
+  <small>Guardamos solo este punto, aproximado. No seguimos tu ubicación.</small>
+  <div class="actions"><button>Guardar</button><a class="btn ghost" href="{{ url_for('avisos.lista') }}">Cancelar</a></div>
+</form>
+{% endblock %}

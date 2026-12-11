@@ -13,6 +13,7 @@ ESPERADO = {
     "/cuenta": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
     "/emergencias": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
     "/emergencias/nueva": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
+    "/emergencias/zona": {"voluntario", "bodega", "coordinador", "admin"},
     "/donaciones": {"voluntario", "bodega", "coordinador", "admin"},
     "/donaciones/nueva": {"voluntario", "bodega", "coordinador", "admin"},
     "/movimientos": {"voluntario", "bodega", "coordinador", "admin"},

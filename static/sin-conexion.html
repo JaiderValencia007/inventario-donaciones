@@ -5,13 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sin conexión · ZonaCero</title>
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/vista.js"></script>
 </head>
 <body>
 <main class="wrap">
   <h1>Sin conexión</h1>
-  <p>No pudimos llegar a ZonaCero. Revisa tu señal e intenta otra vez.</p>
-  <p class="msg bad">Si es una emergencia, <a href="tel:123"><b>llama al 123</b></a>.</p>
-  <p><a class="btn" href="">Reintentar</a></p>
+  <p>No pudimos llegar a ZonaCero. Revisa tu señal.</p>
+  <p class="msg bad">Si hay vidas en peligro, <a href="tel:123"><b>llama al 123</b></a>. Suele funcionar aunque no haya internet.</p>
+  <p><a class="btn ghost" href="">Reintentar</a></p>
+  <form class="card form" id="reporte-rapido" hidden>
+    <h2 style="margin:0">Reportar sin señal</h2>
+    <p class="sub">Se guarda en tu teléfono y se envía cuando vuelva la señal y abras ZonaCero.</p>
+    <div><p id="gps-rapido" role="status" style="margin:0 0 8px">Necesitamos tu ubicación.</p><button type="button" class="ghost" id="ubicar-rapido">Usar mi ubicación</button></div>
+    <input type="hidden" name="lat"><input type="hidden" name="lng"><input type="hidden" name="precision">
+    <label>Dirección o punto de referencia<input name="referencia" required maxlength="200" placeholder="Ej.: Calle 5 con 62, frente al parque"></label>
+    <label>¿Qué pasa?<select name="tipo">
+      <option value="medica">Emergencia médica</option><option value="accidente">Accidente de tránsito</option>
+      <option value="incendio">Incendio</option><option value="inundacion">Inundación</option>
+      <option value="deslizamiento">Deslizamiento</option><option value="colapso">Colapso de estructura</option>
+      <option value="sismo">Sismo</option><option value="otro">Otra</option></select></label>
+    <label>¿Qué tan grave es?<select name="gravedad">
+      <option value="critica">Crítica: hay vidas en peligro</option><option value="alta">Alta: hay heridos</option>
+      <option value="media" selected>Media: necesita atención pronto</option><option value="baja">Baja: puede esperar</option></select></label>
+    <label>Qué pasó (opcional)<textarea name="descripcion" maxlength="1000" rows="3"></textarea></label>
+    <div class="actions"><button class="urgente">Guardar reporte</button></div>
+  </form>
 </main>
+<script src="/static/cola.js"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 {% block content %}
 <h1>Hola, {{ current_user.nombre.split(' ')[0] }}</h1>
 <p class="sub">¿Qué vas a hacer?</p>
+{% if presencia %}<p class="msg warn" style="margin-top:12px"><a href="{{ url_for('emergencias.detalle', id=presencia.emergencia_id) }}">Estás en este punto: {{ presencia.referencia }}. Avisa que estás bien o que ya saliste.</a></p>{% endif %}
 <div class="opciones">
   <a class="urgente" href="{{ url_for('emergencias.nueva') }}">{{ icono('alerta') }}<b>Reportar emergencia</b><span>Cuéntanos qué pasa y dónde</span></a>
   <a href="{{ url_for('emergencias.mapa') }}">{{ icono('mapa') }}<b>Ver el mapa</b><span>Emergencias y qué se necesita</span></a>

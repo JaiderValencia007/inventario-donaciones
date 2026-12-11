@@ -63,6 +63,7 @@ def create_app(config=None):
     cli.init_app(app)
 
     app.before_request(permisos.verificar_acceso)
+    app.before_request(emergencias.revisar_cada_minuto)
     app.jinja_env.globals.update(
         estado_vencimiento=util.estado_vencimiento, val=util.val, puede=permisos.puede, ROLES=permisos.ROLES,
         TIPOS=movimientos.TIPOS, ESTADOS=movimientos.ESTADOS, pendientes=movimientos.pendientes,

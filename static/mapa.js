@@ -92,6 +92,31 @@
     } catch { /* se intenta otra vez */ }
   }, CADA);
 
+  // ------------------------------------------------------------ mi zona
+  const zona = $('zona');
+  if (zona) {
+    let circulo = null;
+    const dibujar = encuadrar => {
+      $('zona-mapa').hidden = !zona.km.value;
+      if (!mapa || !zona.km.value) return;
+      mapa.invalidateSize();
+      if (!zona.lat.value) return;
+      const centro = [+zona.lat.value, +zona.lng.value];
+      if (!circulo) circulo = L.circle(centro, { color: '#3f9c2a', weight: 2 }).addTo(mapa);
+      circulo.setLatLng(centro).setRadius(zona.km.value * 1000);
+      $('estado-zona').textContent = 'Este es el área de la que te avisaremos. Toca otro punto para moverla.';
+      if (encuadrar) mapa.fitBounds(circulo.getBounds(), { padding: [10, 10] });
+    };
+    const poner = (lat, lng) => { zona.lat.value = lat.toFixed(3); zona.lng.value = lng.toFixed(3); dibujar(true); };
+    if (mapa) mapa.on('click', e => poner(e.latlng.lat, e.latlng.lng));
+    zona.km.onchange = () => dibujar(true);
+    $('gps-zona').onclick = () => ubicarme(c => poner(c.latitude, c.longitude), t => { $('estado-zona').textContent = t + ' Toca el mapa.'; });
+    zona.addEventListener('submit', e => {
+      if (zona.km.value && !zona.lat.value) { e.preventDefault(); $('estado-zona').textContent = 'Falta tocar el mapa en el centro de tu zona.'; }
+    });
+    dibujar(true);
+  }
+
   // ------------------------------------------------------------ reportar
   const form = $('reportar');
   if (form) {

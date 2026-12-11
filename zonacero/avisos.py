@@ -51,15 +51,15 @@ def llave_publica():
 
 
 # ---------------------------------------------------------------- crear y enviar
-def avisar(texto, url, usuarios=(), roles=()):
+def avisar(texto, url, usuarios=(), roles=(), incluir_actor=False):
     """Avisa a esas personas y a quienes tengan esos roles, menos a quien hizo la acción. No hace commit.
 
     El envío al celular ocurre al terminar la petición: si la transacción se deshizo, no hay aviso que enviar.
     """
     filas = get_db().execute(
         """INSERT INTO notificaciones (usuario_id,texto,url)
-           SELECT id,%s,%s FROM usuarios WHERE activo AND id <> %s AND (id = ANY(%s) OR rol = ANY(%s)) RETURNING id""",
-        (texto, url, current_user.id, [u for u in usuarios if u], list(roles)),
+           SELECT id,%s,%s FROM usuarios WHERE activo AND id IS DISTINCT FROM %s AND (id = ANY(%s) OR rol = ANY(%s)) RETURNING id""",
+        (texto, url, None if incluir_actor else current_user.id, [u for u in usuarios if u], list(roles)),
     ).fetchall()
     g.setdefault("avisos", []).extend(f["id"] for f in filas)
 

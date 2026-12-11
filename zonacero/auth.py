@@ -15,7 +15,7 @@ from .util import form_value
 
 bp = Blueprint("auth", __name__)
 
-CONSENTIMIENTO = "2026-12-e"  # cambiar cuando cambie templates/privacidad.html
+CONSENTIMIENTO = "2026-12-f"  # cambiar cuando cambie templates/privacidad.html
 MIN_CLAVE = 10
 MAX_FALLOS = 5
 # Se compara contra esto si el correo no existe, para que la respuesta tarde lo mismo.
@@ -31,6 +31,7 @@ class Usuario(UserMixin):
         self.rol = fila["rol"]
         self.solicitud_voluntario_en = fila["solicitud_voluntario_en"]
         self.sesion_version = fila["sesion_version"]
+        self.zona_km = fila["zona_km"]
         self.doble = fila["totp_secreto"] is not None
 
     def get_id(self):

@@ -11,6 +11,10 @@
   </div>
   <noscript>Activa JavaScript para recibir avisos.</noscript>
 </div>
+{% if current_user.rol == 'voluntario' %}<div class="card">
+  <b>Mi zona</b><p class="sub">{{ 'Te avisamos de las emergencias a menos de ' ~ current_user.zona_km ~ ' km del punto que elegiste.' if current_user.zona_km else 'Recibes avisos de todas las emergencias.' }}</p>
+  <a class="btn ghost" style="margin-top:12px" href="{{ url_for('emergencias.zona') }}">Cambiar</a>
+</div>{% endif %}
 <h2>Recientes</h2>
 {% for n in rows %}
 <a class="card aviso{{ '' if n.leida_en else ' nuevo' }}" href="{{ n.url }}"><span>{{ n.texto }}</span><small>{{ n.creada_en|hora }}{% if not n.leida_en %} · <b>Nuevo</b>{% endif %}</small></a>

@@ -2,13 +2,17 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">{% endblock %}
 {% block final %}<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script><script src="{{ url_for('static', filename='mapa.js') }}"></script>{% endblock %}
 {% block content %}
-{% set g = EMERGENCIAS.GRAVEDADES[e.gravedad] %}{% set s = EMERGENCIAS.ESTADOS[e.estado] %}{% set responde = puede('emergencias.responder') %}
+{% set g = EMERGENCIAS.GRAVEDADES[e.gravedad] %}{% set s = EMERGENCIAS.ESTADOS[e.estado] %}
 <p class="msg warn" id="novedades" hidden data-url="{{ url_for('emergencias.version', id=e.id) }}" data-version="{{ version }}">Hay novedades en esta emergencia. <a href="">Actualizar</a></p>
 <div class="head">
   <div><h1>{{ EMERGENCIAS.TIPOS[e.tipo] }}</h1><p class="sub"><span class="tag gravedad" style="background:{{ g[1] }}">Gravedad {{ g[0]|lower }}</span> <span class="tag {{ s[1] }}">{{ s[0] }}</span> {{ e.reportada_en|hace }}</p></div>
   <div class="actions"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ e.lat }},{{ e.lng }}" target="_blank" rel="noopener noreferrer">Cómo llegar</a><a class="btn ghost" href="{{ url_for('emergencias.mapa') }}">Volver al mapa</a></div>
 </div>
 <p>{{ e.referencia }}.{% if e.descripcion %} {{ e.descripcion }}{% endif %}</p>
+{% set yo = presentes|selectattr('usuario_id', 'equalto', current_user.id)|first %}
+{% if yo %}<div class="card punto"><b>Estás en este punto</b><p class="sub">{{ 'Confirma que estás bien: llevas más de una hora sin avisar.' if yo.sin_novedad else 'Llegaste ' ~ (yo.llegada_en|hace) ~ '.' }}</p>
+  <div class="actions"><form method="post" action="{{ url_for('emergencias.estoy_bien', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Estoy bien</button></form><form method="post" action="{{ url_for('emergencias.sali', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Ya salí</button></form></div></div>
+{% elif abierta and responde and not bloqueado %}<form method="post" action="{{ url_for('emergencias.llegue', id=e.id) }}" style="margin-bottom:14px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Llegué al punto</button></form>{% endif %}
 {% if e.estado == 'reportada' %}<p class="msg warn">Este reporte todavía no está verificado.</p>{% endif %}
 {% if e.restringida %}<p class="msg bad">Solo personal autorizado. Si eres voluntario, no vayas a este punto.</p>{% endif %}
 
@@ -62,6 +66,10 @@
 {% if ayudaron %}<p class="sub">Ayudaron: {{ ayudaron|join(', ') }}.</p>{% endif %}
 {% endif %}
 
+{% if presentes %}<h2>En el punto ahora: {{ presentes|length }}</h2>
+<div class="card presentes">{% for p in presentes %}<div class="fila"><span><b>{{ p.nombre }}</b> · desde {{ p.llegada_en|hora }}{% if p.sin_novedad %} <span class="tag bad">Sin novedad {{ p.visto_en|hace }}</span>{% endif %}</span>
+  {% if dirige and p.usuario_id != current_user.id %}<span class="acciones">{% if p.telefono %}<a class="toque" href="tel:{{ p.telefono }}">Llamar</a>{% endif %}<form method="post" action="{{ url_for('emergencias.sali', id=e.id) }}" data-confirmar="¿Confirmas que {{ p.nombre }} ya salió?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="usuario" value="{{ p.usuario_id }}"><button class="ghost">Ya salió</button></form></span>{% endif %}</div>{% endfor %}</div>{% endif %}
+
 <h2>Dónde es</h2>
 <div class="mapa-lista">
   <div id="mapa" class="chico"></div>
@@ -95,7 +103,8 @@
 <h2>Coordinación</h2>
 <div class="card form">
   <div class="actions">{% for k, t in cambios.items() %}<form method="post" action="{{ url_for('emergencias.cambiar_estado', id=e.id) }}" {% if k in ('cerrada', 'descartada', 'duplicada') %}data-confirmar="¿Confirmas: {{ t }}?"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="estado" value="{{ k }}"><button {% if not loop.first %}class="ghost"{% endif %}>{{ t }}</button></form>{% endfor %}
-    <form method="post" action="{{ url_for('emergencias.restringir', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="valor" value="{{ 0 if e.restringida else 1 }}"><button class="ghost">{{ 'Abrir a voluntarios' if e.restringida else 'Solo personal autorizado' }}</button></form></div>
+    <form method="post" action="{{ url_for('emergencias.restringir', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="valor" value="{{ 0 if e.restringida else 1 }}"><button class="ghost">{{ 'Abrir a voluntarios' if e.restringida else 'Solo personal autorizado' }}</button></form>
+    {% if abierta and not e.restringida and not e.ampliada_en %}<form method="post" action="{{ url_for('emergencias.ampliar', id=e.id) }}" data-confirmar="¿Avisar también a los voluntarios de otras zonas?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Avisar a todos los voluntarios</button></form>{% endif %}</div>
   {% if abierta %}<form class="inline" method="post" action="{{ url_for('emergencias.nombrar_lider', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="lider" aria-label="Líder del punto">{% for u in lideres %}<option value="{{ u.id }}" {% if u.id == e.lider_id %}selected{% endif %}>{{ u.nombre }}</option>{% endfor %}</select><button class="ghost">Nombrar líder</button></form>{% endif %}
 </div>
 {% endif %}
