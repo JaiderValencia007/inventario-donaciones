@@ -1,4 +1,5 @@
 """ZonaCero · gestión de ayudas (Flask + Postgres)."""
+import mimetypes
 import os
 from datetime import timedelta
 
@@ -8,6 +9,9 @@ from flask_limiter.util import get_remote_address
 from flask_login import LoginManager, current_user
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
+
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("text/javascript", ".js")
 
 login_manager = LoginManager()
 csrf = CSRFProtect()
@@ -38,20 +42,23 @@ def create_app(config=None):
         SUPABASE_URL=os.environ.get("SUPABASE_URL", "").strip(),
         SUPABASE_SECRET_KEY=os.environ.get("SUPABASE_SECRET_KEY", "").strip(),
         WTF_CSRF_TIME_LIMIT=None,  # dura lo que la sesión
+        RESPONSABLE_DATOS=os.environ.get("RESPONSABLE_DATOS", "").strip(),
+        CONTACTO_DATOS=os.environ.get("CONTACTO_DATOS", "").strip(),
         RATELIMIT_STORAGE_URI="memory://",
     )
     app.config.update(config or {})
     if produccion:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from . import admin, auth, cli, db, emergencias, familias, inventario, movimientos, permisos, util
+    from . import admin, auth, avisos, cli, db, emergencias, familias, inventario, movimientos, permisos, util
 
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
-    for modulo in (auth, admin, inventario, movimientos, familias, emergencias):
+    for modulo in (auth, admin, avisos, inventario, movimientos, familias, emergencias):
         app.register_blueprint(modulo.bp)
+    avisos.init_app(app)
     cli.init_app(app)
 
     app.before_request(permisos.verificar_acceso)
@@ -59,6 +66,7 @@ def create_app(config=None):
         estado_vencimiento=util.estado_vencimiento, val=util.val, puede=permisos.puede, ROLES=permisos.ROLES,
         TIPOS=movimientos.TIPOS, ESTADOS=movimientos.ESTADOS, pendientes=movimientos.pendientes,
         EMERGENCIAS=emergencias, por_verificar=emergencias.por_verificar,
+        sin_leer=avisos.sin_leer, llave_publica=avisos.llave_publica,
     )
     app.jinja_env.filters.update(num=util.num, hora=util.hora, hace=util.hace)
 
@@ -66,6 +74,13 @@ def create_app(config=None):
     @permisos.publico
     def healthz():
         return "ok"
+
+    @app.get("/sw.js")  # desde la raíz, para que cubra todo el sitio
+    @permisos.publico
+    def sw():
+        resp = app.send_static_file("sw.js")
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
 
     @app.after_request
     def cabeceras(resp):

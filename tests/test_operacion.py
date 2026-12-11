@@ -12,7 +12,7 @@ from zonacero.util import hoy, num
 
 REC = {"producto": "Sal", "categoria": "Aseo", "tipo": "consumible", "cantidad": "2.5", "unidad": "kg", "donante": "X",
        "fecha_recepcion": "2026-01-01", "fecha_vencimiento": ""}
-FAM = {"documento": "7654321", "sector": "Nápoles", "integrantes": "4", "prioridad": "Ninguna", "necesidad": "Aseo"}
+FAM = {"documento": "7654321", "sector": "Nápoles", "integrantes": "4", "prioridad": "Ninguna", "necesidad": "Aseo", "autorizo": "1"}
 
 
 def foto(formato="JPEG", tam=(40, 30), **k):

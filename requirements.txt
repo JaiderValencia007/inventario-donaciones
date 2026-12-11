@@ -6,3 +6,4 @@ psycopg[binary,pool]>=3.2,<4
 tzdata
 gunicorn>=22
 Pillow>=11
+pywebpush>=2,<3

@@ -31,3 +31,19 @@ $env:DATABASE_URL = Read-Host "Cadena de Supabase"
 .venv\Scripts\python -m flask --app app crear-admin
 Remove-Item Env:DATABASE_URL
 ```
+
+Variables en Render: `DATABASE_URL`, `SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y, para el texto de tratamiento de datos, `RESPONSABLE_DATOS` y `CONTACTO_DATOS`.
+
+## Respaldos
+
+Cada noche [respaldo.yml](.github/workflows/respaldo.yml) guarda una copia cifrada de la base en la pestaña **Actions** de GitHub, por 30 días. No incluye las fotos. Necesita estos secretos en **Settings > Secrets and variables > Actions**:
+
+- `DATABASE_URL`: la misma cadena de Render.
+- `CLAVE_RESPALDO`: una frase de 20 caracteres o más. **Si se pierde, los respaldos no se pueden abrir.**
+
+Para restaurar, descarga el archivo, descomprímelo y, en Git Bash, con una base **nueva y vacía** en `DESTINO`:
+
+```bash
+gpg --decrypt zonacero-AAAA-MM-DD.dump.gpg > zonacero.dump
+docker run --rm -i postgres:18-alpine pg_restore --no-owner --no-acl --clean --if-exists -d "$DESTINO" < zonacero.dump
+```

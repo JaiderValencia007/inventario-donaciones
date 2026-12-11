@@ -8,7 +8,7 @@
 <tbody>
 {% for r in rows %}
 <tr>
-  <td data-l="Documento"><b>{{ r.documento }}</b></td><td data-l="Sector">{{ r.sector }}</td><td data-l="Integrantes" class="r">{{ r.integrantes }}</td>
+  <td data-l="Documento"><div><b>{{ r.documento }}</b>{% if not r.autorizacion_en %}<br><span class="tag warn">Falta autorización</span>{% endif %}</div></td><td data-l="Sector">{{ r.sector }}</td><td data-l="Integrantes" class="r">{{ r.integrantes }}</td>
   <td data-l="Prioridad">{{ r.prioridad }}</td><td data-l="Necesidad">{{ r.necesidad }}</td>
   <td data-l="Última entrega">{{ r.ultima_entrega or '—' }}</td>
   <td class="act">{% if editable %}<a href="{{ url_for('familias.familia_form', id=r.id) }}">Editar</a>

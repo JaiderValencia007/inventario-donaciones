@@ -1,14 +1,34 @@
 {% extends "base.html" %}{% block title %}Tratamiento de datos{% endblock %}
 {% block content %}
+{% set responsable = config.RESPONSABLE_DATOS %}{% set contacto = config.CONTACTO_DATOS %}
 <h1>Tratamiento de datos personales</h1>
-<p class="msg warn">Borrador: falta la revisión del responsable antes de usar ZonaCero con datos reales.</p>
-<div class="card">
-  <p>ZonaCero trata tus datos según la Ley 1581 de 2012 de Colombia.</p>
-  <p><b>Qué guardamos de tu cuenta:</b> nombre, correo, teléfono, rol y las acciones que haces en la aplicación. Si reportas una emergencia, también la ubicación que marques y la foto que subas.</p>
-  <p><b>Para qué:</b> identificarte, coordinar la entrega de ayudas y saber quién hizo cada cambio. No vendemos tus datos.</p>
-  <p><b>Quién los ve:</b> los administradores. En una emergencia, los coordinadores ven el nombre y teléfono de quien reportó; el líder ve los de quienes se comprometen a ayudar; y los voluntarios ven el nombre de quienes ayudan y el contacto del líder. Los datos de las familias solo los ve el personal autorizado.</p>
-  <p><b>Tus derechos:</b> puedes conocer, corregir o pedir que se borren tus datos, y retirar este permiso, escribiendo al responsable del proyecto.</p>
-  <p><b>Responsable y contacto:</b> por definir.</p>
+{% if not responsable or not contacto %}<p class="msg warn">Borrador: falta definir el responsable antes de usar ZonaCero con datos reales.</p>{% endif %}
+<div class="card texto">
+  <p>ZonaCero trata datos personales según la Ley 1581 de 2012 de Colombia y sus normas reglamentarias.</p>
+  <h2>Responsable</h2>
+  <p>{{ responsable or 'Por definir' }}. Contacto: {{ contacto or 'por definir' }}.</p>
+  <h2>Qué datos guardamos</h2>
+  <ul>
+    <li><b>De tu cuenta:</b> nombre, correo, teléfono, rol y las acciones que haces en la aplicación.</li>
+    <li><b>De las emergencias:</b> la ubicación que marques, la descripción y la foto que subas. Tu ubicación para calcular distancias se queda en tu teléfono.</li>
+    <li><b>De las familias que reciben ayuda:</b> documento del representante, sector, número de integrantes, prioridad, necesidad y entregas recibidas.</li>
+    <li><b>De las entregas:</b> fotos como evidencia, sin los datos de ubicación del teléfono.</li>
+    <li><b>Si activas los avisos:</b> un identificador de tu navegador para poder enviártelos.</li>
+  </ul>
+  <h2>Datos sensibles y de menores</h2>
+  <p>La prioridad de una familia puede revelar una discapacidad, un embarazo o que hay niños. Nadie está obligado a darla: se puede registrar «Ninguna» y recibir ayuda igual. No pedimos nombres de menores ni fotos de ellos.</p>
+  <h2>Para qué los usamos</h2>
+  <p>Para entregar las ayudas con orden, atender emergencias y saber quién hizo cada cambio. No vendemos los datos ni los usamos para publicidad.</p>
+  <h2>Quién los ve</h2>
+  <ul>
+    <li>Los datos de las familias, solo bodega, coordinación y administración. Quien registra una entrega ve además el documento de esa familia.</li>
+    <li>En una emergencia, los coordinadores ven el nombre y teléfono de quien reportó; el líder, los de quienes se comprometen a ayudar; y los voluntarios, el nombre de quienes ayudan y el contacto del líder.</li>
+    <li>La información se guarda en servidores de Supabase y Render, en Estados Unidos. El mapa lo entrega OpenStreetMap, y los avisos pasan cifrados por el servicio de tu navegador.</li>
+  </ul>
+  <h2>Cuánto tiempo</h2>
+  <p>Mientras la cuenta o la ayuda estén activas, y después el tiempo necesario para rendir cuentas de las donaciones.</p>
+  <h2>Tus derechos</h2>
+  <p>Puedes conocer, corregir y actualizar tus datos, pedir prueba de tu autorización, saber cómo se han usado, retirar el permiso o pedir que se borren, y presentar quejas ante la Superintendencia de Industria y Comercio. Escribe al contacto de arriba: las consultas se responden en máximo 10 días hábiles y los reclamos en 15.</p>
   <p class="sub">Versión {{ version }}</p>
 </div>
 {% endblock %}

@@ -8,13 +8,14 @@ from flask_login import UserMixin, current_user, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import limiter, login_manager
+from . import avisos, panel
 from .db import auditar, get_db
 from .permisos import publico, puede, requiere
 from .util import form_value
 
 bp = Blueprint("auth", __name__)
 
-CONSENTIMIENTO = "2026-12-b"  # cambiar cuando cambie templates/privacidad.html
+CONSENTIMIENTO = "2026-12-c"  # cambiar cuando cambie templates/privacidad.html
 MIN_CLAVE = 10
 MAX_FALLOS = 5
 # Se compara contra esto si el correo no existe, para que la respuesta tarde lo mismo.
@@ -64,6 +65,8 @@ def cambiar_clave(uid, clave):
         "UPDATE usuarios SET password_hash=%s, sesion_version=sesion_version+1, fallos_login=0, bloqueado_hasta=NULL WHERE id=%s",
         (generate_password_hash(clave), uid),
     )
+    # Los demás dispositivos quedan sin sesión y sin avisos.
+    db.execute("DELETE FROM push_suscripciones WHERE usuario_id=%s", (uid,))
     # Cualquier enlace de recuperación pendiente deja de servir.
     db.execute("UPDATE enlaces_clave SET usado_en=now() WHERE usuario_id=%s AND usado_en IS NULL", (uid,))
 
@@ -84,7 +87,7 @@ def destino_seguro(url):
 @bp.get("/")
 @requiere("cuenta")
 def inicio():
-    return redirect(url_for("inventario.donaciones" if puede("inventario.ver") else "emergencias.mapa"))
+    return panel.mostrar() if puede("inventario.ver") else redirect(url_for("emergencias.mapa"))
 
 
 @bp.route("/entrar", methods=["GET", "POST"])
@@ -122,6 +125,8 @@ def login():
 @bp.post("/salir")
 @requiere("cuenta")
 def salir():
+    avisos.olvidar_dispositivo()
+    get_db().commit()
     logout_user()
     session.clear()
     return redirect(url_for("auth.login"))

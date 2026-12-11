@@ -1,0 +1,38 @@
+# Copia diaria de la base, cifrada. El repositorio es público: sin cifrar, cualquiera podría descargarla.
+# Necesita dos secretos en Settings > Secrets and variables > Actions: DATABASE_URL y CLAVE_RESPALDO.
+# Cómo restaurar: README.md
+name: Respaldo
+on:
+  schedule:
+    - cron: "17 8 * * *" # 3:17 a. m. en Colombia
+  workflow_dispatch:
+permissions: {}
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Copiar y cifrar
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CLAVE_RESPALDO: ${{ secrets.CLAVE_RESPALDO }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DATABASE_URL" ] || [ -z "$CLAVE_RESPALDO" ]; then
+            echo "::error::Faltan los secretos DATABASE_URL o CLAVE_RESPALDO"; exit 1
+          fi
+          if [ "${#CLAVE_RESPALDO}" -lt 20 ]; then
+            echo "::error::CLAVE_RESPALDO debe tener al menos 20 caracteres"; exit 1
+          fi
+          archivo="zonacero-$(date -u +%F).dump"
+          docker run --rm -e DATABASE_URL postgres:18-alpine sh -c 'pg_dump "$DATABASE_URL" -Fc -n public --no-owner --no-acl' > "$archivo"
+          test -s "$archivo"
+          docker run --rm -i postgres:18-alpine pg_restore -l < "$archivo" | grep -q 'TABLE DATA public usuarios'
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 "$archivo" 3<<< "$CLAVE_RESPALDO"
+          rm "$archivo"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: respaldo
+          path: "*.dump.gpg"
+          if-no-files-found: error
+          retention-days: 30

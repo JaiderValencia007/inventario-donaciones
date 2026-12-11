@@ -40,6 +40,8 @@ def familia_form(id=None):
                 "prioridad": form_value("prioridad", opcion(PRIORIDADES)),
                 "necesidad": form_value("necesidad", opcion(CATEGORIAS)),
             }
+            if not request.form.get("autorizo"):
+                raise ValueError("Falta la autorización de la familia para guardar sus datos.")
             doc = data["documento"]
             if not (doc.isascii() and doc.isdigit() and 6 <= len(doc) <= 11):
                 raise ValueError("El documento debe tener entre 6 y 11 dígitos.")
@@ -48,14 +50,14 @@ def familia_form(id=None):
             if id:
                 db.execute(
                     """UPDATE familias SET documento=%(documento)s,sector=%(sector)s,integrantes=%(integrantes)s,
-                       prioridad=%(prioridad)s,necesidad=%(necesidad)s WHERE id=%(id)s""",
+                       prioridad=%(prioridad)s,necesidad=%(necesidad)s,autorizacion_en=COALESCE(autorizacion_en,now()) WHERE id=%(id)s""",
                     data | {"id": id},
                 )
                 auditar("editar", "familia", id, row, data)
             else:
                 nuevo = db.execute(
-                    """INSERT INTO familias (documento,sector,integrantes,prioridad,necesidad)
-                       VALUES (%(documento)s,%(sector)s,%(integrantes)s,%(prioridad)s,%(necesidad)s) RETURNING id""",
+                    """INSERT INTO familias (documento,sector,integrantes,prioridad,necesidad,autorizacion_en)
+                       VALUES (%(documento)s,%(sector)s,%(integrantes)s,%(prioridad)s,%(necesidad)s,now()) RETURNING id""",
                     data,
                 ).fetchone()["id"]
                 auditar("crear", "familia", nuevo, despues=data)

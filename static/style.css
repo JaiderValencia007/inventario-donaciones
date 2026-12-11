@@ -110,3 +110,12 @@ progress{width:100%;height:10px;accent-color:var(--leaf)}
 @media(max-width:800px){.mapa-lista{grid-template-columns:1fr}#mapa{height:45vh}.pie{flex-wrap:wrap}}
 .necesidad .head{flex-wrap:nowrap}.necesidad .head .tag{flex:none}
 .necesidad+.sub{margin-top:10px}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.panel .card{margin:0}.panel h2{margin:0 0 8px;font-size:17px}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.fila:hover b{text-decoration:underline}.fila>:first-child{min-width:0;overflow-wrap:anywhere}.fila>:last-child{flex:none;max-width:50%}
+.aviso{display:grid;gap:2px;padding:14px 16px;color:var(--ink);text-decoration:none}
+.aviso+.aviso{margin-top:8px}.aviso small{color:var(--soft)}.aviso:hover{background:#eaf4e1}
+.aviso.nuevo{border-left:5px solid var(--leaf)}
+.texto{max-width:760px}.texto h2{font-size:17px}.texto li{margin-bottom:6px}
+@media(max-width:640px){nav a{padding:8px 10px;font-size:14px}}

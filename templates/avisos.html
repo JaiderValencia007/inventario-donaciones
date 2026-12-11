@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Avisos{% endblock %}
+{% block content %}
+<h1>Avisos</h1>
+<div class="card" style="margin-top:14px">
+  <p id="estado-avisos" style="margin-top:0" role="status">Revisando este dispositivo…</p>
+  <div class="actions">
+    <button type="button" id="activar" hidden>Activar avisos</button>
+    <form id="probar" hidden method="post" action="{{ url_for('avisos.prueba') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Enviar aviso de prueba</button></form>
+    <button type="button" class="ghost" id="desactivar" hidden>Desactivar</button>
+    <button type="button" class="ghost" id="instalar" hidden>Instalar la app</button>
+  </div>
+  <noscript>Activa JavaScript para recibir avisos.</noscript>
+</div>
+<h2>Recientes</h2>
+{% for n in rows %}
+<a class="card aviso{{ '' if n.leida_en else ' nuevo' }}" href="{{ n.url }}"><span>{{ n.texto }}</span><small>{{ n.creada_en|hora }}{% if not n.leida_en %} · <b>Nuevo</b>{% endif %}</small></a>
+{% else %}<p class="card empty">No tienes avisos.</p>{% endfor %}
+{% endblock %}

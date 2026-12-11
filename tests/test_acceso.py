@@ -9,6 +9,7 @@ REGISTRO = {"nombre": "Ana", "correo": "Ana@X.co", "teléfono": "3001234567", "c
 
 # Escrita a mano a propósito: si alguien cambia PERMISOS por error, esto falla.
 ESPERADO = {
+    "/avisos": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
     "/cuenta": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
     "/emergencias": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
     "/emergencias/nueva": {"ciudadano", "voluntario", "bodega", "coordinador", "admin"},
@@ -56,7 +57,7 @@ def test_sin_sesion_todo_lleva_al_login(app, sql):
 
 def test_publicas(app, sql):
     c = app.test_client()
-    for url in ("/entrar", "/registro", "/privacidad", "/healthz", "/static/style.css"):
+    for url in ("/entrar", "/registro", "/privacidad", "/healthz", "/static/style.css", "/sw.js", "/static/manifest.webmanifest", "/static/sin-conexion.html"):
         assert c.get(url).status_code == 200, url
 
 

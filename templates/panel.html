@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Inicio{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Inicio</h1><p class="sub">Lo que necesita atención ahora.</p></div>
+  <a class="btn urgente" href="{{ url_for('emergencias.nueva') }}">Reportar emergencia</a>
+</div>
+<p class="msg ok" id="invitar-avisos" hidden>Entérate de las emergencias aunque la app esté cerrada. <a href="{{ url_for('avisos.lista') }}">Activar avisos</a></p>
+{% if sin_verificar %}<p class="msg bad"><a href="{{ url_for('emergencias.mapa') }}">{{ sin_verificar }} emergencia{{ 's' if sin_verificar != 1 }} por verificar</a></p>{% endif %}
+{% if por_aprobar %}<p class="msg warn"><a href="{{ url_for('movimientos.lista', estado='pendiente') }}">{{ por_aprobar }} registro{{ 's' if por_aprobar != 1 }} por aprobar</a></p>{% endif %}
+<div class="panel">
+  <section class="card"><h2>Emergencias activas</h2>
+    {% for e in emergencias %}<a class="fila" href="{{ url_for('emergencias.detalle', id=e.id) }}"><span><b>{{ EMERGENCIAS.TIPOS[e.tipo] }}</b> · {{ e.referencia }}</span><span class="tag {{ EMERGENCIAS.ESTADOS[e.estado][1] }}">{{ EMERGENCIAS.ESTADOS[e.estado][0] }}</span></a>{% else %}<p class="sub">Ninguna.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Mis compromisos</h2>
+    {% for c in compromisos %}<a class="fila" href="{{ url_for('emergencias.detalle', id=c.emergencia_id) }}"><span><b>{{ c.cantidad|num }} {{ c.unidad }}</b> de {{ c.nombre }}</span><span>{{ c.referencia }}</span></a>{% else %}<p class="sub">No te has comprometido a llevar nada.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Por vencer</h2>
+    {% for d in por_vencer %}{% set est = estado_vencimiento(d.fecha_vencimiento) %}<a class="fila" href="{{ url_for('inventario.producto', id=d.id) }}"><span><b>{{ d.producto }}</b> · {{ d.cantidad|num }} {{ d.unidad }}</span><span class="tag {{ 'warn' if est[1] == 'ok' else est[1] }}">{{ est[0] if est[1] != 'ok' else 'Vence el ' ~ d.fecha_vencimiento }}</span></a>{% else %}<p class="sub">Nada vence en los próximos {{ dias }} días.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Se está acabando</h2>
+    {% for d in stock_bajo %}<a class="fila" href="{{ url_for('inventario.donaciones', q=d.producto) }}"><span><b>{{ d.producto }}</b></span><span class="tag {{ 'warn' if d.disponible else 'bad' }}">{{ 'Quedan ' ~ (d.disponible|num) ~ ' ' ~ d.unidad if d.disponible else 'Agotado' }}</span></a>{% else %}<p class="sub">Hay suficiente de todo.</p>{% endfor %}
+  </section>
+  {% if puede('movimientos.ver_todos') %}<section class="card"><h2>Equipos prestados</h2>
+    {% for p in prestamos %}<a class="fila" href="{{ url_for('movimientos.detalle', id=p.id) }}"><span><b>{{ p.por_devolver|num }} {{ p.producto }}</b> · {{ p.persona }}</span><span>desde {{ p.fecha }}</span></a>{% else %}<p class="sub">No hay equipos prestados.</p>{% endfor %}
+  </section>{% endif %}
+</div>
+{% endblock %}

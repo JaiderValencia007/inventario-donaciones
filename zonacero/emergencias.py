@@ -5,6 +5,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user
 
 from . import fotos, movimientos
+from .avisos import avisar
 from .db import auditar, get_db
 from .permisos import PERMISOS, puede, requiere
 from .util import UNIDADES, entero, form_value, hoy, num, numero, opcion
@@ -132,13 +133,28 @@ def _necesidad_activa(id):
     return n
 
 
+def _url(id):
+    return url_for("emergencias.detalle", id=id)
+
+
+def _nombre(e):
+    return f"{TIPOS[e['tipo']]} en {e['referencia']}"
+
+
+def _quienes_responden(restringida):
+    return PERMISOS["emergencias.responder"] - ({"voluntario"} if restringida else set())
+
+
 def _soltar_compromisos(filtro, id):
-    """Cancela lo prometido por voluntarios. Lo que ya salió de bodega hay que confirmarlo o cancelarlo primero."""
+    """Cancela lo prometido por voluntarios y devuelve a quiénes hay que avisarles. Lo que ya salió de bodega hay que confirmarlo o cancelarlo primero."""
     db = get_db()
     base = f"FROM compromisos c JOIN necesidades n ON n.id = c.necesidad_id WHERE {filtro} = %s AND c.estado IN ('comprometido','en_camino')"
     if db.execute(f"SELECT 1 {base} AND c.movimiento_id IS NOT NULL LIMIT 1", (id,)).fetchone():
         raise ValueError("Hay despachos de bodega sin confirmar. Confirma que llegaron o pide a bodega que los cancele.")
-    db.execute(f"UPDATE compromisos SET estado='cancelado', actualizado_en=now() WHERE id IN (SELECT c.id {base})", (id,))
+    filas = db.execute(
+        f"UPDATE compromisos SET estado='cancelado', actualizado_en=now() WHERE id IN (SELECT c.id {base}) RETURNING usuario_id", (id,)
+    ).fetchall()
+    return [f["usuario_id"] for f in filas]
 
 
 # ---------------------------------------------------------------- mapa y detalle
@@ -149,6 +165,10 @@ def _listar(estados):
            ORDER BY array_position(ARRAY['critica','alta','media','baja'], gravedad), id DESC LIMIT 200""",
         (estados,),
     ).fetchall()
+
+
+def listar_activas():
+    return _listar(ACTIVAS)
 
 
 @bp.get("")
@@ -275,6 +295,7 @@ def nueva():
                 data | {"foto": rutas[0] if rutas else None, "yo": current_user.id},
             ).fetchone()["id"]
             anotar(id, "Reportó la emergencia", despues=data)
+            avisar(f"Por verificar: {_nombre(data)}. Gravedad {GRAVEDADES[data['gravedad']][0].lower()}.", _url(id), roles=PERMISOS["emergencias.gestionar"])
             db.commit()
             flash("Emergencia reportada. Un coordinador la verificará.", "ok")
             return redirect(url_for("emergencias.detalle", id=id))
@@ -293,7 +314,12 @@ def cambiar_estado(id):
         if nuevo not in CAMBIOS[e["estado"]]:
             raise ValueError("La emergencia ya cambió de estado. Revisa cómo está ahora.")
         if nuevo in ("cerrada", "descartada", "duplicada"):
-            _soltar_compromisos("n.emergencia_id", id)
+            soltados = _soltar_compromisos("n.emergencia_id", id)
+            avisar(f"Ya no hace falta que lleves ayuda: {_nombre(e)}.", _url(id) if nuevo == "cerrada" else url_for("emergencias.mapa"), soltados)
+            avisar(f"{_nombre(e)}: {ESTADOS[nuevo][0].lower()}.", _url(id), {e["reportada_por"], e["lider_id"]} - set(soltados))
+        elif nuevo == "verificada":
+            avisar(f"Emergencia: {_nombre(e)}. Gravedad {GRAVEDADES[e['gravedad']][0].lower()}.", _url(id),
+                   [e["reportada_por"]], _quienes_responden(e["restringida"]))
         get_db().execute(
             "UPDATE emergencias SET estado=%s, cerrada_en=CASE WHEN %s='cerrada' THEN now() END WHERE id=%s", (nuevo, nuevo, id)
         )
@@ -314,6 +340,7 @@ def nombrar_lider(id):
             raise ValueError("Esa persona no puede ser líder: debe ser al menos voluntaria.")
         get_db().execute("UPDATE emergencias SET lider_id=%s, estado='en_atencion' WHERE id=%s", (u["id"], id))
         anotar(id, f"Nombró líder a {u['nombre']}", {"lider_id": e["lider_id"]}, {"lider_id": u["id"]})
+        avisar(f"Eres líder de: {_nombre(e)}.", _url(id), [u["id"]])
     return _accion(id, hacer, "Líder asignado.")
 
 
@@ -325,6 +352,13 @@ def restringir(id):
     def hacer(e):
         get_db().execute("UPDATE emergencias SET restringida=%s WHERE id=%s", (valor, id))
         anotar(id, "Limitó el acceso a personal autorizado" if valor else "Abrió el acceso a voluntarios")
+        if valor and not e["restringida"]:
+            en_camino = get_db().execute(
+                """SELECT DISTINCT u.id FROM compromisos c JOIN necesidades n ON n.id = c.necesidad_id JOIN usuarios u ON u.id = c.usuario_id
+                   WHERE n.emergencia_id=%s AND c.estado IN ('comprometido','en_camino') AND u.rol='voluntario' AND u.id IS DISTINCT FROM %s""",
+                (id, e["lider_id"]),
+            ).fetchall()
+            avisar(f"NO VAYAS: {_nombre(e)} es ahora solo para personal autorizado.", _url(id), [f["id"] for f in en_camino])
     return _accion(id, hacer, "Acceso actualizado.")
 
 
@@ -353,6 +387,8 @@ def pedir(id):
             n | {"yo": current_user.id},
         )
         anotar(id, f"Pidió {num(n['cantidad'])} {n['unidad']} de {n['nombre']}", despues=n)
+        if n["urgente"]:
+            avisar(f"Urgente: {num(n['cantidad'])} {n['unidad']} de {n['nombre']} para {_nombre(e)}.", _url(id), roles=_quienes_responden(e["restringida"]))
     return _accion(id, hacer, "Pedido publicado.")
 
 
@@ -363,7 +399,7 @@ def cancelar_pedido(id):
         if not _dirige(e):
             abort(403)
         n = _necesidad_activa(id)
-        _soltar_compromisos("n.id", id)
+        avisar(f"Ya no hace falta {n['nombre']} en {_nombre(e)}.", _url(e["id"]), _soltar_compromisos("n.id", id))
         get_db().execute("UPDATE necesidades SET activa=FALSE WHERE id=%s", (id,))
         anotar(e["id"], f"Canceló el pedido de {n['nombre']}")
     return _accion(_de_necesidad(id), hacer, "Pedido cancelado.")
@@ -418,6 +454,7 @@ def despachar(id):
             (id, current_user.id, cantidad, mov),
         )
         anotar(e["id"], f"Despachó {num(cantidad)} {lote['unidad']} de {lote['producto']} desde bodega")
+        avisar(f"Bodega envió {num(cantidad)} {lote['unidad']} de {lote['producto']} a {_nombre(e)}.", _url(e["id"]), [e["lider_id"]])
     return _accion(_de_necesidad(id), hacer, "Despacho registrado y descontado de bodega. El líder confirmará cuando llegue.")
 
 

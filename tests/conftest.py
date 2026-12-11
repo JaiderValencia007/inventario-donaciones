@@ -1,5 +1,6 @@
 """Las pruebas usan su propia base (zonacero_test) y la vacían en cada una."""
 import os
+from concurrent.futures import Future
 from urllib.parse import urlsplit
 
 import psycopg
@@ -7,7 +8,7 @@ import pytest
 from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash
 
-from zonacero import create_app, db, fotos
+from zonacero import avisos, create_app, db, fotos
 from zonacero.permisos import ROLES
 
 URL = os.environ.get("TEST_DATABASE_URL", "postgresql://zonacero:zonacero@127.0.0.1:5433/zonacero_test")
@@ -21,9 +22,17 @@ def app(tmp_path_factory):
     with psycopg.connect(URL, autocommit=True) as con:
         con.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
     app = create_app({"DATABASE_URL": URL, "TESTING": True, "WTF_CSRF_ENABLED": False, "RATELIMIT_ENABLED": False})
+    class AlInstante:
+        """Envía los avisos en el momento, sin hilos."""
+        def submit(self, f, *a):
+            f(*a)
+            return Future()
+
+    app.extensions["push"] = AlInstante()
     fotos.LOCAL = tmp_path_factory.mktemp("evidencias")
     with app.app_context():
         db.migrar()
+        avisos.crear_llaves()
     yield app
     app.extensions["pool"].close()
 

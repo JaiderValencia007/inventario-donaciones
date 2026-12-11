@@ -4,6 +4,7 @@ import secrets
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
+from .avisos import avisar
 from .db import auditar, get_db
 from .permisos import ROLES, requiere
 from .util import buscado
@@ -51,6 +52,8 @@ def cambiar_rol(id):
     else:
         db.execute("UPDATE usuarios SET rol=%s, solicitud_voluntario_en=NULL WHERE id=%s", (rol, id))
         auditar("cambiar rol", "usuario", id, {"rol": fila["rol"]}, {"rol": rol})
+        if rol != fila["rol"]:
+            avisar(f"Tu rol en ZonaCero ahora es {ROLES[rol].lower()}.", url_for("auth.cuenta"), [id])
         db.commit()
         flash(f"{fila['nombre']} ahora tiene el rol {ROLES[rol].lower()}.", "ok")
     return redirect(url_for("admin.usuarios"))

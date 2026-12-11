@@ -9,6 +9,7 @@
   </div>
   <label>Prioridad<select name="prioridad">{% for p in prioridades %}<option {% if val(row,'prioridad')==p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
   <label>Necesidad principal<select name="necesidad">{% for c in categorias %}<option {% if val(row,'necesidad')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label class="check"><input type="checkbox" name="autorizo" value="1" required {% if val(row,'autorizacion_en') or val(row,'autorizo') %}checked{% endif %}><span>La familia conoce el <a href="{{ url_for('auth.privacidad') }}" target="_blank">tratamiento de sus datos</a> y autorizó guardarlos</span></label>
   <div class="actions"><button>Guardar</button><a class="btn ghost" href="{{ url_for('familias.lista') }}">Cancelar</a></div>
 </form>
 {% endblock %}

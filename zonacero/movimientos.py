@@ -6,6 +6,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user
 
 from . import fotos
+from .avisos import avisar
 from .db import auditar, get_db
 from .permisos import puede, requiere
 from .util import buscado, entero, fecha as a_fecha, form_value, hoy, num, numero, opcion
@@ -123,6 +124,10 @@ def _resolver(m, estado, motivo=None):
         (estado, current_user.id, motivo, m["id"]),
     )
     auditar(estado, "movimiento", m["id"], {"estado": "pendiente"}, {"estado": estado, "motivo": motivo})
+    avisar(
+        f"{TIPOS[m['tipo']]} de {m['producto']}: {ESTADOS[estado][0].lower()}" + (f". Motivo: {motivo}" if motivo else "."),
+        url_for("movimientos.detalle", id=m["id"]), [m["registrado_por"]],
+    )
 
 
 def confirmar_despacho(id):
