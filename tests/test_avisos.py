@@ -235,7 +235,7 @@ def test_panel(entrar, datos, punto, sql):  # noqa: F811
     entrar("voluntario").post(f"/emergencias/necesidades/{punto['n']}/comprometer", data={"cantidad": "2"})
     html = entrar("voluntario").get("/").text
     assert "Incendio" in html and "2 kg" in html and "Vencido" in html
-    assert "Agotado" in html  # el pan vencido no cuenta como disponible
+    assert "Solo vencido" in html  # el pan vencido no cuenta como disponible, y se dice por qué
     assert "Equipos prestados" not in html
     bod = entrar("bodega")
     bod.post(f"/movimientos/prestamo/{datos['camilla']}", data={"cantidad": "3", "persona": "Ana"})

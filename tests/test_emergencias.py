@@ -194,7 +194,7 @@ def test_comprometerse_y_recibir(entrar, punto, sql, otro):
     otro.post(url, data={"cantidad": "1"})  # ya tiene uno
     assert len(compromisos(sql)) == 1
     html = otro.get(f"/emergencias/{punto['id']}").text
-    assert "Piden 5 kg · en camino 2 · recibido 0" in html and "Faltan 3" in html
+    assert all(t in html for t in ("Piden 5 kg", "en camino 2", "recibido 0", "Faltan 3"))
     c = compromisos(sql)[0]["id"]
     lider = entrar("voluntario")
     assert lider.post(f"/emergencias/compromisos/{c}/estado", data={"estado": "cancelado"}).status_code == 403
@@ -204,7 +204,8 @@ def test_comprometerse_y_recibir(entrar, punto, sql, otro):
     assert compromisos(sql)[0]["estado"] == "en_camino"
     for _ in range(2):
         lider.post(f"/emergencias/compromisos/{c}/recibir", data={"cantidad": "1"})
-    assert "en camino 0 · recibido 1" in lider.get(f"/emergencias/{punto['id']}").text
+    html = lider.get(f"/emergencias/{punto['id']}").text
+    assert "en camino 0" in html and "recibido 1" in html
     otro.post(f"/emergencias/compromisos/{c}/estado", data={"estado": "cancelado"})
     assert compromisos(sql)[0]["estado"] == "recibido"
 
@@ -372,3 +373,34 @@ def test_rutas_que_no_existen(entrar):
     for url in ("/emergencias/999/estado", "/emergencias/999/necesidades", "/emergencias/necesidades/999/comprometer",
                 "/emergencias/necesidades/999/despachar", "/emergencias/compromisos/999/recibir", "/emergencias/compromisos/999/estado"):
         assert c.post(url).status_code == 404, url
+
+
+# ---------------------------------------------------------------- ajustes del barrido QA
+def test_personal_en_singular(entrar, punto):
+    lider = entrar("voluntario")
+    pedir(lider, punto["id"], nombre="Paramédico", cantidad="1", clase="personal")
+    html = lider.get(f"/emergencias/{punto['id']}").text
+    assert "Piden 1 persona<" in html and "1 personas" not in html
+
+
+def test_cerrar_avisa_y_deja_resumen(entrar, punto, sql, otro):
+    otro.post(f"/emergencias/necesidades/{punto['n']}/comprometer", data={"cantidad": "1"})
+    coord = entrar("coordinador")
+    assert "1 persona tiene ayuda comprometida" in coord.get(f"/emergencias/{punto['id']}").text
+    coord.post(f"/emergencias/{punto['id']}/estado", data={"estado": "cerrada"})
+    html = coord.get(f"/emergencias/{punto['id']}").text
+    assert "No llegó: 5" in html and "Faltan" not in html and "en camino" not in html.split("Resumen de la ayuda")[1].split("Dónde es")[0]
+    assert "Compromisos cancelados al cerrar: 1" in html
+
+
+def test_despacho_sin_lo_pedido_avisa(entrar, punto, datos):
+    pedir(entrar("voluntario"), punto["id"], nombre="Vendas")
+    html = entrar("bodega").get(f"/emergencias/{punto['id']}").text
+    assert "En bodega no hay «Vendas»" in html and "Otros productos (reemplazo)" in html
+    assert html.count("En bodega no hay") == 1  # el arroz sí está
+
+
+def test_inventario_deja_lo_vencido_al_final(entrar, datos):
+    html = entrar("bodega").get("/donaciones").text
+    sep = html.index("No se pueden entregar")
+    assert html.index("Arroz") < sep < html.index("Pan")

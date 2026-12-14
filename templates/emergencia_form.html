@@ -9,6 +9,7 @@
     <b>¿Dónde ocurre?</b>
     <p class="sub" id="estado-ubicacion" role="status">Toca el mapa en el punto de la emergencia.</p>
     <div id="mapa" class="chico" aria-label="Mapa para marcar el punto"></div>
+    {% if activas %}<p class="sub leyenda">Los círculos de color son emergencias ya reportadas. Tu punto se marca con un pin azul.</p>{% endif %}
     <div class="actions" style="margin-top:8px"><button type="button" class="ghost" id="gps">Usar mi ubicación</button></div>
   </div>
   <input type="hidden" name="lat" value="{{ form.lat }}"><input type="hidden" name="lng" value="{{ form.lng }}"><input type="hidden" name="precision" value="{{ form.precision }}">

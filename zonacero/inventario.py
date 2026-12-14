@@ -15,9 +15,10 @@ CLASES = ["consumible", "equipo"]  # lo que se entrega y lo que se presta
 def donaciones():
     q = buscado()
     rows = get_db().execute(
-        """SELECT * FROM donaciones WHERE activo AND (producto ILIKE %s OR donante ILIKE %s OR categoria ILIKE %s)
-           ORDER BY fecha_vencimiento, producto, id""",
-        (f"%{q}%",) * 3,
+        """SELECT *, NOT (cantidad > 0 AND (fecha_vencimiento IS NULL OR fecha_vencimiento >= %s)) AS no_sirve
+           FROM donaciones WHERE activo AND (producto ILIKE %s OR donante ILIKE %s OR categoria ILIKE %s)
+           ORDER BY no_sirve, fecha_vencimiento, producto, id""",
+        (hoy(),) + (f"%{q}%",) * 3,
     ).fetchall()
     return render_template("donaciones.html", rows=rows, q=q)
 

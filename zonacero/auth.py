@@ -141,7 +141,7 @@ def salir():
 
 @bp.route("/registro", methods=["GET", "POST"])
 @publico
-@limiter.limit("30 per hour", methods=["POST"])
+@limiter.limit("10 per hour", methods=["POST"])
 def registro():
     if current_user.is_authenticated:
         return redirect(url_for("auth.inicio"))
@@ -170,7 +170,7 @@ def registro():
             return redirect(url_for("identidad.solicitar" if request.form.get("voluntario") else "auth.inicio"))
         except psycopg.errors.UniqueViolation:
             db.rollback()
-            flash("Ya existe una cuenta con ese correo.", "bad")
+            flash("No pudimos crear la cuenta con ese correo. Si ya tienes una, entra con ella; si olvidaste la contraseña, pide a un administrador un enlace para cambiarla.", "bad")
         except ValueError as e:
             flash(str(e), "bad")
     return render_template("registro.html", form=request.form, min_clave=MIN_CLAVE)

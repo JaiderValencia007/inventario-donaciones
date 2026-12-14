@@ -1,13 +1,14 @@
 {% extends "base.html" %}{% block title %}Donaciones{% endblock %}
 {% block content %}
 {% set editable = puede('movimientos.registrar') %}
-{% with titulo="Inventario", subtitulo="Lo disponible para entregar, ordenado por fecha de vencimiento.", nuevo=url_for('inventario.recepcion'), boton="Registrar recepción", buscar="Buscar por producto, donante o categoría" %}{% include "_list_head.html" %}{% endwith %}
+{% with titulo="Inventario", subtitulo="Ordenado por fecha de vencimiento. Lo vencido o agotado va al final.", nuevo=url_for('inventario.recepcion'), boton="Registrar recepción", buscar="Producto, donante o categoría" %}{% include "_list_head.html" %}{% endwith %}
 <div class="table">
 <table>
 <thead><tr><th>Producto</th><th>Categoría</th><th class="r">Disponible</th><th>Donante</th><th>Vence</th><th>Estado</th></tr></thead>
 <tbody>
 {% for r in rows %}{% set est = estado_vencimiento(r.fecha_vencimiento) %}
-<tr>
+{% if r.no_sirve and (loop.first or not loop.previtem.no_sirve) %}<tr class="separador"><td colspan="6">No se pueden entregar: vencidos o agotados</td></tr>{% endif %}
+<tr{% if r.no_sirve %} class="apagado"{% endif %}>
   <td class="titulo"><a href="{{ url_for('inventario.producto', id=r.id) }}"><b>{{ r.producto }}</b></a><small class="solo-movil">{{ r.categoria }}{% if r.fecha_vencimiento %} · vence {{ r.fecha_vencimiento|dia }}{% endif %}</small></td><td class="solo-pc">{{ r.categoria }}</td>
   <td class="valor r">{{ r.cantidad|num }} {{ r.unidad }}</td><td class="solo-pc">{{ r.donante }}</td>
   <td class="solo-pc">{{ r.fecha_vencimiento|dia }}</td>

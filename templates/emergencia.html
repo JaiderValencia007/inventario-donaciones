@@ -23,14 +23,14 @@
 <div class="card necesidad" id="pedido-{{ n.id }}">
   <div class="head" style="margin:0">
     <div><b>{{ n.nombre }}</b>{% if n.urgente %} <span class="tag bad">Urgente</span>{% endif %}
-      <p class="sub">Piden {{ n.cantidad|num }} {{ n.unidad }} · en camino {{ n.camino|num }} · recibido {{ n.recibido|num }}</p></div>
-    {% if n.falta %}<span class="tag warn">Faltan {{ n.falta|num }}</span>{% elif n.recibido >= n.cantidad %}<span class="tag ok">Completo</span>{% else %}<span class="tag ok">Cubierto, en camino</span>{% endif %}
+      <p class="sub cifras"><span>Piden {{ n.cantidad|num }} {{ n.unidad|unid(n.cantidad) }}</span>{% if abierta %} · <span>en camino {{ n.camino|num }}</span>{% endif %} · <span>{{ 'recibido' if abierta else 'llegó' }} {{ n.recibido|num }}</span></p></div>
+    {% if not abierta and n.recibido < n.cantidad %}<span class="tag neutro">No llegó: {{ (n.cantidad - n.recibido)|num }}</span>{% elif n.falta %}<span class="tag warn">Faltan {{ n.falta|num }}</span>{% elif n.recibido >= n.cantidad %}<span class="tag ok">Completo</span>{% else %}<span class="tag ok">Cubierto, en camino</span>{% endif %}
   </div>
   <progress max="{{ n.cantidad|num }}" value="{{ (n.recibido + n.camino)|num }}">{{ n.recibido|num }} de {{ n.cantidad|num }}</progress>
 
   {% for c in n.compromisos %}
   <div class="compromiso">
-    <span>{{ 'Bodega' if c.movimiento_id else c.nombre }}{% if not c.movimiento_id %}{{ ver_sellos(c.usuario_id) }}{% endif %}: {{ (c.recibida or c.cantidad)|num }} {{ n.unidad }}
+    <span>{{ 'Bodega' if c.movimiento_id else c.nombre }}{% if not c.movimiento_id %}{{ ver_sellos(c.usuario_id) }}{% endif %}: {{ (c.recibida or c.cantidad)|num }} {{ n.unidad|unid(c.recibida or c.cantidad) }}
       <span class="tag {{ 'ok' if c.estado == 'recibido' else ('warn' if c.vivo else 'bad') }}">{{ 'Recibido' if c.estado == 'recibido' else ('Venció' if not c.vivo else ('En camino' if c.estado == 'en_camino' else 'Comprometido')) }}</span>
       {% if c.recibida and c.recibida < c.cantidad %}<small class="sub">de {{ c.cantidad|num }}</small>{% endif %}
       {% if dirige and not c.movimiento_id and c.estado != 'recibido' and c.telefono %}<a class="toque" href="tel:{{ c.telefono }}">Llamar</a>{% endif %}</span>
@@ -56,7 +56,9 @@
     {% if n.clase == 'insumo' and puede('emergencias.despachar') %}
       {% if n.lotes %}<details><summary>Despachar de bodega{% if n.en_bodega %} (hay {{ n.en_bodega|num }} {{ n.unidad }}){% endif %}</summary>
       <form class="inline pie" method="post" action="{{ url_for('emergencias.despachar', id=n.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <select name="lote" required aria-label="Producto de bodega">{% if not n.lotes[0].parecido %}<option value="">Elige el producto</option>{% endif %}{% for d in n.lotes %}<option value="{{ d.id }}">{{ d.producto }} · hay {{ d.cantidad|num }}{% if d.fecha_vencimiento %} · vence {{ d.fecha_vencimiento|dia }}{% endif %}</option>{% endfor %}</select>
+        {% if not n.lotes[0].parecido %}<p class="msg warn">En bodega no hay «{{ n.nombre }}». Solo envía otro producto si sirve como reemplazo.</p>{% endif %}
+        <select name="lote" required aria-label="Producto de bodega">{% if not n.lotes[0].parecido %}<option value="">Elige un reemplazo</option>{% endif %}
+          {% for parecido, grupo in n.lotes|groupby('parecido')|reverse %}<optgroup label="{{ 'Lo que piden' if parecido else 'Otros productos (reemplazo)' }}">{% for d in grupo %}<option value="{{ d.id }}">{{ d.producto }} · hay {{ d.cantidad|num }}{% if d.fecha_vencimiento %} · vence {{ d.fecha_vencimiento|dia }}{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select>
         <input name="cantidad" type="number" step="any" min="0.001" max="{{ n.falta|num }}" value="{{ n.falta|num }}" required aria-label="Cantidad a despachar"><button class="ghost">Despachar</button></form></details>
       {% else %}<p class="sub">No hay existencias en bodega.</p>{% endif %}
     {% elif n.en_bodega %}<p class="sub">En bodega hay {{ n.en_bodega|num }} {{ n.unidad }}.</p>{% endif %}
@@ -103,7 +105,7 @@
 {% if puede('emergencias.gestionar') %}
 <h2>Coordinación</h2>
 <div class="card form">
-  <div class="actions">{% for k, t in cambios.items() %}<form method="post" action="{{ url_for('emergencias.cambiar_estado', id=e.id) }}" {% if k in ('cerrada', 'descartada', 'duplicada') %}data-confirmar="¿Confirmas: {{ t }}?"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="estado" value="{{ k }}"><button {% if not loop.first %}class="ghost"{% endif %}>{{ t }}</button></form>{% endfor %}
+  <div class="actions">{% for k, t in cambios.items() %}<form method="post" action="{{ url_for('emergencias.cambiar_estado', id=e.id) }}" {% if k in ('cerrada', 'descartada', 'duplicada') %}data-confirmar="¿Confirmas: {{ t }}?{% if por_soltar %} {{ por_soltar }} {{ 'persona tiene' if por_soltar == 1 else 'personas tienen' }} ayuda comprometida o en camino: se le{{ 's' if por_soltar != 1 }} avisará que ya no hace falta.{% endif %}"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="estado" value="{{ k }}"><button {% if not loop.first %}class="ghost"{% endif %}>{{ t }}</button></form>{% endfor %}
     <form method="post" action="{{ url_for('emergencias.restringir', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="valor" value="{{ 0 if e.restringida else 1 }}"><button class="ghost">{{ 'Abrir a voluntarios' if e.restringida else 'Solo personal autorizado' }}</button></form>
     {% if abierta and not e.restringida and not e.ampliada_en %}<form method="post" action="{{ url_for('emergencias.ampliar', id=e.id) }}" data-confirmar="¿Avisar también a los voluntarios de otras zonas?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ghost">Avisar a todos los voluntarios</button></form>{% endif %}</div>
   {% if abierta %}<form class="inline" method="post" action="{{ url_for('emergencias.nombrar_lider', id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="lider" aria-label="Líder del punto">{% for u in lideres %}<option value="{{ u.id }}" {% if u.id == e.lider_id %}selected{% endif %}>{{ u.nombre }}{% if sellos.get(u.id) %} ({{ sellos[u.id]|join(', ')|lower }}){% endif %}</option>{% endfor %}</select><button class="ghost">Nombrar líder</button></form>{% endif %}

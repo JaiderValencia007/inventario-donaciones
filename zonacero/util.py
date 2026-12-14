@@ -54,6 +54,11 @@ def num(valor):
     return texto.rstrip("0").rstrip(".") if "." in texto else texto
 
 
+def unid(unidad, cantidad):
+    """«1 persona», no «1 personas»."""
+    return "persona" if unidad == "personas" and cantidad == 1 else unidad
+
+
 def estado_vencimiento(fecha_vencimiento):
     if fecha_vencimiento is None:
         return "Sin vencimiento", "ok"

@@ -70,7 +70,7 @@ def create_app(config=None):
         EMERGENCIAS=emergencias, por_verificar=emergencias.por_verificar,
         solicitudes=identidad.solicitudes, certificados_por_revisar=certificados.por_revisar, sin_leer=avisos.sin_leer, llave_publica=avisos.llave_publica,
     )
-    app.jinja_env.filters.update(num=util.num, hora=util.hora, dia=util.dia, hace=util.hace)
+    app.jinja_env.filters.update(unid=util.unid, num=util.num, hora=util.hora, dia=util.dia, hace=util.hace)
 
     @app.get("/healthz")
     @permisos.publico

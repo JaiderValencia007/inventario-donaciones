@@ -186,3 +186,16 @@ html.contraste main a:not(.btn):not(.opciones a){text-decoration:underline}html.
  .fijo{bottom:calc(76px + env(safe-area-inset-bottom));width:100%}
  .usuario{padding:12px 16px}
 }
+/* Tamaños mínimos para tocar con el dedo y letra de ayuda legible */
+.filtros a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px}
+label.check{min-height:40px;padding-block:8px;cursor:pointer}
+button.link{display:inline-flex;align-items:center;min-height:40px;padding:0 2px}
+main a.toque,.search a{display:inline-flex;align-items:center;min-height:40px;padding:0 6px}
+#mapa .leaflet-bar a{width:40px;height:40px;line-height:40px;font-size:22px}
+footer.wrap a{display:inline-block;padding:10px 0}.brand{min-height:40px}main a[href^="tel:"]{display:inline-block;padding:8px 0}
+main small,label small,.form>small{font-size:13px}
+.search input{min-width:0;flex:1 1 220px}.search input::placeholder{text-overflow:ellipsis}
+tr.separador td{background:#eaf4e1;color:var(--soft);font-weight:700;font-size:13px;padding:8px 10px}tr.apagado td:not(.pie-der){opacity:.7}
+@media(max-width:640px){tr.separador{display:block;padding:0}tr.separador td{display:block;padding:8px 14px}}
+.cifras span{white-space:nowrap}
+.leyenda{font-size:13px;margin-top:6px}

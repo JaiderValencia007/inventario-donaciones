@@ -12,7 +12,7 @@ from . import certificados, fotos, movimientos
 from .avisos import avisar
 from .db import auditar, get_db
 from .permisos import PERMISOS, puede, requiere
-from .util import BOGOTA, UNIDADES, entero, form_value, hora, hoy, num, numero, opcion
+from .util import BOGOTA, UNIDADES, entero, form_value, hora, hoy, num, numero, opcion, unid
 
 bp = Blueprint("emergencias", __name__, url_prefix="/emergencias")
 
@@ -310,7 +310,8 @@ def detalle(id):
         cambios=CAMBIOS[e["estado"]] if puede("emergencias.gestionar") else {}, unidades=UNIDADES,
         productos=sorted({d["producto"] for d in lotes}), version=_version(id),
         ayudaron=sorted({c["nombre"] for c in compromisos if c["estado"] == "recibido"} | {p["nombre"] for p in presentes if p["salida_en"]}),
-        presentes=[p for p in presentes if p["salida_en"] is None], responde=responde, sellos=certificados.vigentes() if responde else {},
+        presentes=[p for p in presentes if p["salida_en"] is None], responde=responde,
+        por_soltar=len({c["usuario_id"] for c in compromisos if c["estado"] in ("comprometido", "en_camino") and not c["movimiento_id"]}), sellos=certificados.vigentes() if responde else {},
         bloqueado=e["restringida"] and current_user.rol == "voluntario" and not _dirige(e),
     )
 
@@ -440,6 +441,8 @@ def cambiar_estado(id):
             raise ValueError("La emergencia ya cambió de estado. Revisa cómo está ahora.")
         if nuevo in ("cerrada", "descartada", "duplicada"):
             soltados = _soltar_compromisos("n.emergencia_id", id)
+            if soltados:
+                anotar(id, f"Compromisos cancelados al cerrar: {len(soltados)}")
             avisar(f"Ya no hace falta que lleves ayuda: {_nombre(e)}.", _url(id) if nuevo == "cerrada" else url_for("emergencias.mapa"), soltados)
             avisar(f"{_nombre(e)}: {ESTADOS[nuevo][0].lower()}.", _url(id), {e["reportada_por"], e["lider_id"]} - set(soltados))
             if nuevo == "cerrada":
@@ -614,9 +617,9 @@ def pedir(id):
                VALUES (%(emergencia_id)s,%(clase)s,%(nombre)s,%(cantidad)s,%(unidad)s,%(urgente)s,%(yo)s)""",
             n | {"yo": current_user.id},
         )
-        anotar(id, f"Pidió {num(n['cantidad'])} {n['unidad']} de {n['nombre']}", despues=n)
+        anotar(id, f"Pidió {num(n['cantidad'])} {unid(n['unidad'], n['cantidad'])} de {n['nombre']}", despues=n)
         if n["urgente"]:
-            _avisar_respuesta(f"Urgente: {num(n['cantidad'])} {n['unidad']} de {n['nombre']} para {_nombre(e)}.", e)
+            _avisar_respuesta(f"Urgente: {num(n['cantidad'])} {unid(n['unidad'], n['cantidad'])} de {n['nombre']} para {_nombre(e)}.", e)
     return _accion(id, hacer, "Pedido publicado.")
 
 
@@ -640,7 +643,7 @@ def _cantidad_pendiente(n):
     if n["unidad"] not in ("kg", "L") and cantidad != int(cantidad):
         raise ValueError("La cantidad debe ser un número entero.")
     if cantidad > n["falta"]:
-        raise ValueError(f"Solo faltan {num(n['falta'])} {n['unidad']} de {n['nombre']}." if n["falta"] else f"Ya está cubierto lo que se pidió de {n['nombre']}.")
+        raise ValueError(f"Solo faltan {num(n['falta'])} {unid(n['unidad'], n['falta'])} de {n['nombre']}." if n["falta"] else f"Ya está cubierto lo que se pidió de {n['nombre']}.")
     return cantidad
 
 
@@ -656,7 +659,7 @@ def comprometer(id):
             raise ValueError("Ya tienes un compromiso con este pedido. Cancélalo si quieres cambiar la cantidad.")
         cantidad = _cantidad_pendiente(n)
         get_db().execute("INSERT INTO compromisos (necesidad_id,usuario_id,cantidad) VALUES (%s,%s,%s)", (id, current_user.id, cantidad))
-        anotar(e["id"], f"Se comprometió con {num(cantidad)} {n['unidad']} de {n['nombre']}")
+        anotar(e["id"], f"Se comprometió con {num(cantidad)} {unid(n['unidad'], cantidad)} de {n['nombre']}")
     return _accion(_de_necesidad(id), hacer, "¡Gracias! Avisa aquí cuando vayas en camino: si pasan 2 horas sin novedad, el compromiso vence.")
 
 
@@ -716,7 +719,7 @@ def mover_compromiso(id):
             if not c["vivo"] and c["cantidad"] > n["falta"]:
                 raise ValueError("Tu compromiso venció y otra persona ya cubrió lo que faltaba.")
         get_db().execute("UPDATE compromisos SET estado=%s, actualizado_en=now() WHERE id=%s", (nuevo, id))
-        anotar(e["id"], f"{'Va en camino con' if nuevo == 'en_camino' else 'Ya no puede llevar'} {num(c['cantidad'])} {n['unidad']} de {n['nombre']}")
+        anotar(e["id"], f"{'Va en camino con' if nuevo == 'en_camino' else 'Ya no puede llevar'} {num(c['cantidad'])} {unid(n['unidad'], c['cantidad'])} de {n['nombre']}")
     return _accion(_de_compromiso(id), hacer, "Actualizado.")
 
 
@@ -743,5 +746,5 @@ def recibir(id):
             raise ValueError("Este compromiso ya se había resuelto.")
         n = get_db().execute("SELECT * FROM necesidades WHERE id=%s", (c["necesidad_id"],)).fetchone()
         nota = f" (faltaron {num(c['cantidad'] - recibida)})" if recibida < c["cantidad"] else ""
-        anotar(e["id"], f"Recibió {num(recibida)} {n['unidad']} de {n['nombre']}{nota}")
+        anotar(e["id"], f"Recibió {num(recibida)} {unid(n['unidad'], recibida)} de {n['nombre']}{nota}")
     return _accion(_de_compromiso(id), hacer, "Recibido.")

@@ -18,7 +18,8 @@ def stock_bajo():
     # Suma los lotes con el mismo nombre y cuenta solo lo que todavía se puede usar.
     return get_db().execute(
         """SELECT min(d.producto) AS producto, d.unidad,
-                  sum(CASE WHEN d.fecha_vencimiento < %(hoy)s THEN 0 ELSE d.cantidad END) AS disponible
+                  sum(CASE WHEN d.fecha_vencimiento < %(hoy)s THEN 0 ELSE d.cantidad END) AS disponible,
+                  sum(CASE WHEN d.fecha_vencimiento < %(hoy)s THEN d.cantidad ELSE 0 END) AS vencido
            FROM donaciones d
            CROSS JOIN LATERAL (SELECT COALESCE(sum(cantidad),0) AS total FROM movimientos
                                WHERE donacion_id = d.id AND tipo='recepcion' AND estado='aprobado') r
