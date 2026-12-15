@@ -31,6 +31,7 @@ def stock_bajo():
 
 
 def mostrar():
+    from . import ofrecidas  # aquí: ofrecidas usa donar, que usa este módulo
     db = get_db()
     por_vencer = db.execute(
         """SELECT * FROM donaciones WHERE activo AND cantidad > 0 AND fecha_vencimiento <= %s
@@ -50,11 +51,13 @@ def mostrar():
         "panel.html", emergencias=emergencias.listar_activas()[:5], por_aprobar=movimientos.pendientes(),
         sin_verificar=emergencias.por_verificar(), por_vencer=por_vencer, stock_bajo=stock_bajo(), certificados=certificados.por_revisar(), prestamos=prestamos,
         por_revisar=identidad.solicitudes(), presencia=emergencias.mi_presencia(), compromisos=compromisos,
+        donaciones=[o for o in ofrecidas.mias(5) if o["estado"] != "cancelada"],
     )
 
 
 def mostrar_ciudadano():
+    from . import ofrecidas
     reportes = get_db().execute(
         "SELECT * FROM emergencias WHERE reportada_por=%s ORDER BY id DESC LIMIT 5", (current_user.id,)
     ).fetchall()
-    return render_template("inicio.html", reportes=reportes)
+    return render_template("inicio.html", reportes=reportes, donaciones=ofrecidas.mias(5))

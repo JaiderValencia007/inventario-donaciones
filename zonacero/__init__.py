@@ -51,13 +51,13 @@ def create_app(config=None):
     if produccion:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from . import admin, auth, avisos, certificados, cli, db, doble, donar, emergencias, familias, identidad, inventario, movimientos, permisos, util
+    from . import admin, auth, avisos, certificados, cli, db, doble, donar, emergencias, familias, identidad, inventario, movimientos, ofrecidas, permisos, util
 
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
-    for modulo in (auth, admin, doble, identidad, avisos, donar, certificados, inventario, movimientos, familias, emergencias):
+    for modulo in (auth, admin, doble, identidad, avisos, donar, ofrecidas, certificados, inventario, movimientos, familias, emergencias):
         app.register_blueprint(modulo.bp)
     avisos.init_app(app)
     cli.init_app(app)
@@ -69,6 +69,7 @@ def create_app(config=None):
         TIPOS=movimientos.TIPOS, ESTADOS=movimientos.ESTADOS, pendientes=movimientos.pendientes,
         EMERGENCIAS=emergencias, por_verificar=emergencias.por_verificar,
         solicitudes=identidad.solicitudes, certificados_por_revisar=certificados.por_revisar, sin_leer=avisos.sin_leer, llave_publica=avisos.llave_publica,
+        por_recoger=ofrecidas.por_recoger, etapa_donacion=ofrecidas.etapa,
     )
     app.jinja_env.filters.update(unid=util.unid, num=util.num, hora=util.hora, dia=util.dia, hace=util.hace)
 

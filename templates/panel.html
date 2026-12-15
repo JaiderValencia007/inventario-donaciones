@@ -13,11 +13,15 @@
 {% if sin_verificar %}<p class="msg bad"><a href="{{ url_for('emergencias.mapa') }}">{{ sin_verificar }} emergencia{{ 's' if sin_verificar != 1 }} por verificar</a></p>{% endif %}
 {% if por_revisar %}<p class="msg warn"><a href="{{ url_for('admin.usuarios') }}">{{ por_revisar }} {{ 'personas quieren ser voluntarias' if por_revisar != 1 else 'persona quiere ser voluntaria' }}</a></p>{% endif %}
 {% if certificados %}<p class="msg warn"><a href="{{ url_for('certificados.lista') }}">{{ certificados }} certificado{{ 's' if certificados != 1 }} por revisar</a></p>{% endif %}
+{% set panel_recoger = por_recoger() %}{% if panel_recoger %}<p class="msg warn"><a href="{{ url_for('ofrecidas.lista') }}">{{ panel_recoger }} donaci{{ 'ones' if panel_recoger != 1 else 'ón' }} por recoger</a></p>{% endif %}
 {% if por_aprobar %}<p class="msg warn"><a href="{{ url_for('movimientos.lista', estado='pendiente') }}">{{ por_aprobar }} registro{{ 's' if por_aprobar != 1 }} por aprobar</a></p>{% endif %}
 <div class="panel">
   <section class="card"><h2>Emergencias activas</h2>
     {% for e in emergencias %}<a class="fila" href="{{ url_for('emergencias.detalle', id=e.id) }}"><span><b>{{ EMERGENCIAS.TIPOS[e.tipo] }}</b> · {{ e.referencia }}</span><span class="tag {{ EMERGENCIAS.ESTADOS[e.estado][1] }}">{{ EMERGENCIAS.ESTADOS[e.estado][0] }}</span></a>{% else %}<p class="sub">Ninguna.</p>{% endfor %}
   </section>
+  {% if donaciones %}<section class="card"><h2>Mis donaciones</h2>
+    {% for o in donaciones %}{% set e = etapa_donacion(o) %}<a class="fila" href="{{ url_for('ofrecidas.detalle', id=o.id) }}"><span><b>{{ o.producto }}</b> · {{ o.cantidad|num }} {{ o.unidad }}</span><span class="tag {{ e[1] }}">{{ e[0] }}</span></a>{% endfor %}
+  </section>{% endif %}
   {% if compromisos %}<section class="card"><h2>Mis compromisos</h2>
     {% for c in compromisos %}<a class="fila" href="{{ url_for('emergencias.detalle', id=c.emergencia_id) }}"><span><b>{{ c.cantidad|num }} {{ c.unidad|unid(c.cantidad) }}</b> de {{ c.nombre }}</span><span>{{ c.referencia }}</span></a>{% endfor %}
   </section>{% endif %}

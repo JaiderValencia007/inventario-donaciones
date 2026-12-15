@@ -16,11 +16,11 @@ NO_LLEVAR = "Ropa sucia o rota\nComida preparada, abierta o vencida\nMedicamento
 DIAS_VIEJA = 3
 
 
-def _punto():
+def leer_punto():
     return get_db().execute("SELECT * FROM punto_donacion").fetchone()
 
 
-def _lista():
+def leer_lista():
     return get_db().execute("SELECT * FROM se_necesita ORDER BY lower(producto)").fetchall()
 
 
@@ -31,7 +31,7 @@ def _refrescar():
 @bp.get("")
 @publico
 def ver():
-    punto, filas = _punto(), _lista()
+    punto, filas = leer_punto(), leer_lista()
     lista = {n: [f for f in filas if f["nivel"] == n] for n in NIVELES}
     vieja = punto and datetime.now(BOGOTA) - punto["actualizado_en"] > timedelta(days=DIAS_VIEJA)
     return render_template("donar.html", punto=punto, lista=lista, vieja=vieja)
@@ -55,7 +55,7 @@ def _sugerencias(ya):
 @requiere("donar.editar")
 def editar():
     db = get_db()
-    punto = _punto()
+    punto = leer_punto()
     if request.method == "POST":
         try:
             datos = {c: request.form.get(c, "").replace("\x00", "").strip()[:largo]
@@ -77,7 +77,7 @@ def editar():
         except ValueError as e:
             flash(str(e), "bad")
             punto = request.form
-    lista = _lista()
+    lista = leer_lista()
     return render_template(
         "donar_editar.html", punto=punto, lista=lista, niveles=NIVELES, ideas=_sugerencias(lista), no_llevar=NO_LLEVAR,
     )

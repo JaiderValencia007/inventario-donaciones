@@ -128,6 +128,8 @@ def _resolver(m, estado, motivo=None):
         f"{TIPOS[m['tipo']]} de {m['producto']}: {ESTADOS[estado][0].lower()}" + (f". Motivo: {motivo}" if motivo else "."),
         url_for("movimientos.detalle", id=m["id"]), [m["registrado_por"]],
     )
+    from . import ofrecidas  # aquí para no crear una importación circular
+    ofrecidas.al_resolver(m["id"], estado, motivo)
 
 
 def confirmar_despacho(id):

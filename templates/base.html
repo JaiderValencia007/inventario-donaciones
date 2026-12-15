@@ -25,14 +25,16 @@
         <a href="{{ url_for('emergencias.mapa') }}" {% if menu_bp == 'emergencias' %}aria-current="page"{% endif %}>{{ icono('alerta') }}<span>Emergencias</span>{% set menu_verificar = por_verificar() %}{% if menu_verificar %} <span class="badge" title="Por verificar">{{ menu_verificar }}</span>{% endif %}</a>
         {% if puede('inventario.ver') %}{{ item('inventario.donaciones', 'Inventario', menu_bp == 'inventario', 'caja') }}{% endif %}
         <a href="{{ url_for('avisos.lista') }}" {% if menu_bp == 'avisos' %}aria-current="page"{% endif %}>{{ icono('campana') }}<span>Avisos</span>{% set menu_avisos = sin_leer() %}{% if menu_avisos and menu_ep != 'avisos.lista' %} <span class="badge" title="Sin leer">{{ menu_avisos }}</span>{% endif %}</a>
-        {% if puede('inventario.ver') %}{% set menu_pendientes = pendientes() %}{% set menu_solicitudes = solicitudes() %}{% set menu_certificados = certificados_por_revisar() %}
-        <details class="mas"><summary {% if menu_bp in ('movimientos', 'familias', 'admin', 'identidad', 'doble', 'donar', 'certificados') or (menu_bp == 'auth' and menu_ep != 'auth.inicio') %}aria-current="page"{% endif %}>{{ icono('mas') }}<span>Más</span>{% if menu_pendientes + menu_solicitudes + menu_certificados %} <span class="badge" title="Por revisar">{{ menu_pendientes + menu_solicitudes + menu_certificados }}</span>{% endif %}</summary><div>
+        {% if puede('inventario.ver') %}{% set menu_pendientes = pendientes() %}{% set menu_solicitudes = solicitudes() %}{% set menu_certificados = certificados_por_revisar() %}{% set menu_recoger = por_recoger() %}
+        <details class="mas"><summary {% if menu_bp in ('movimientos', 'familias', 'admin', 'identidad', 'doble', 'donar', 'ofrecidas', 'certificados') or (menu_bp == 'auth' and menu_ep != 'auth.inicio') %}aria-current="page"{% endif %}>{{ icono('mas') }}<span>Más</span>{% if menu_pendientes + menu_solicitudes + menu_certificados + menu_recoger %} <span class="badge" title="Por revisar">{{ menu_pendientes + menu_solicitudes + menu_certificados + menu_recoger }}</span>{% endif %}</summary><div>
           <a href="{{ url_for('movimientos.lista') }}">{{ 'Movimientos' if puede('movimientos.ver_todos') else 'Mis registros' }}{% if menu_pendientes %} <span class="badge">{{ menu_pendientes }}</span>{% endif %}</a>
+          {% if puede('recogidas.recoger') %}<a href="{{ url_for('ofrecidas.lista') }}">Recogidas{% if menu_recoger %} <span class="badge">{{ menu_recoger }}</span>{% endif %}</a>{% endif %}
           {% if puede('familias.ver') %}{{ item('familias.lista', 'Familias', false) }}{% endif %}
           {% if puede('usuarios.gestionar') %}<a href="{{ url_for('admin.usuarios') }}">Usuarios{% if menu_solicitudes %} <span class="badge">{{ menu_solicitudes }}</span>{% endif %}</a>{% endif %}
           {% if puede('auditoria.ver') %}{{ item('admin.auditoria', 'Auditoría', false) }}{% endif %}
           {% if puede('certificados.revisar') %}<a href="{{ url_for('certificados.lista') }}">Certificados{% if menu_certificados %} <span class="badge">{{ menu_certificados }}</span>{% endif %}</a>{% endif %}
           {{ item('donar.ver', 'Qué donar hoy', false) }}
+          {{ item('ofrecidas.mis_donaciones', 'Mis donaciones', false) }}
           {{ item('auth.cuenta', 'Mi cuenta', false) }}
         </div></details>
         {% else %}{{ item('auth.cuenta', 'Mi cuenta', menu_bp in ('auth', 'identidad', 'doble') and menu_ep != 'auth.inicio', 'persona') }}{% endif %}

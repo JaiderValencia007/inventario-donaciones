@@ -199,3 +199,10 @@ tr.separador td{background:#eaf4e1;color:var(--soft);font-weight:700;font-size:1
 @media(max-width:640px){tr.separador{display:block;padding:0}tr.separador td{display:block;padding:8px 14px}}
 .cifras span{white-space:nowrap}
 .leyenda{font-size:13px;margin-top:6px}
+/* Quiero donar */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:99px;min-height:40px;padding:6px 14px;font-weight:600}
+.chip.urge{border-color:var(--bad);color:var(--bad)}.chip[aria-pressed=true]{background:var(--forest);color:var(--lime);border-color:var(--forest)}
+.sugeridos{margin-bottom:14px}.sugeridos h2{margin:0}
+fieldset.modos{border:1px solid var(--line);border-radius:9px;padding:8px 14px;margin:0}fieldset.modos legend{font-weight:600;font-size:14px;padding:0 4px}
+.quiero-donar{margin:14px 0;border-left:5px solid var(--leaf)}.quiero-donar h2{margin-top:0}

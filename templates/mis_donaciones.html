@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Mis donaciones{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Mis donaciones</h1><p class="sub">En qué va cada una. Te avisamos en cada cambio.</p></div>
+  <a class="btn" href="{{ url_for('ofrecidas.quiero') }}">+ Quiero donar</a>
+</div>
+<section class="card">
+  {% for o in rows %}{% set e = etapa_donacion(o) %}<a class="fila" href="{{ url_for('ofrecidas.detalle', id=o.id) }}"><span><b>{{ o.producto }}</b> · {{ o.cantidad|num }} {{ o.unidad }}<br><small class="sub">{{ o.creada_en|hace }}</small></span><span class="tag {{ e[1] }}">{{ e[0] }}</span></a>
+  {% else %}<p class="sub">Todavía no has registrado donaciones.</p>{% endfor %}
+</section>
+{% endblock %}

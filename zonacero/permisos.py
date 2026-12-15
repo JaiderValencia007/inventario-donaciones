@@ -24,6 +24,9 @@ PERMISOS = {
     "emergencias.gestionar": {"coordinador", "admin"},
     "emergencias.despachar": {"bodega", "admin"},
     "donar.editar": {"bodega", "coordinador", "admin"},
+    "donar.ofrecer": set(ROLES),  # cualquiera con cuenta registra lo que quiere donar
+    "recogidas.recoger": {"voluntario", "bodega", "coordinador", "admin"},  # el voluntario ya pasó la verificación de identidad
+    "recogidas.gestionar": {"bodega", "coordinador", "admin"},
     "certificados.revisar": {"coordinador", "admin"},
     "usuarios.gestionar": {"admin"},
     "auditoria.ver": {"admin"},

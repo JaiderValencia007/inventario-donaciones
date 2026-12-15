@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Recogidas{% endblock %}
+{% macro fila(o, detalle) %}<a class="fila" href="{{ url_for('ofrecidas.detalle', id=o.id) }}"><span><b>{{ o.cantidad|num }} {{ o.unidad }} de {{ o.producto }}</b><br><small class="sub">{{ detalle }}</small></span><span class="sub">{{ o.creada_en|hace }}</span></a>{% endmacro %}
+{% block content %}
+<div class="head">
+  <div><h1>Recogidas</h1><p class="sub">Donaciones registradas en la app que todavía no llegan a la bodega.</p></div>
+</div>
+<div class="panel">
+  {% if mias %}<section class="card"><h2>Las que tú recoges</h2>
+    {% for o in mias %}{{ fila(o, o.direccion ~ ' · ' ~ o.cuando) }}{% endfor %}
+  </section>{% endif %}
+  <section class="card"><h2>Pendientes de recoger</h2>
+    {% for o in libres %}{{ fila(o, o.direccion ~ ' · ' ~ o.cuando) }}{% else %}<p class="sub">No hay donaciones esperando. Te avisaremos cuando llegue una.</p>{% endfor %}
+  </section>
+  {% if otras %}<section class="card"><h2>Las recoge otra persona</h2>
+    {% for o in otras %}{{ fila(o, 'La recoge ' ~ o.recoge) }}{% endfor %}
+  </section>{% endif %}
+  {% if llegan %}<section class="card"><h2>Las trae el donante</h2>
+    {% for o in llegan %}{{ fila(o, o.donante ~ (' · ' ~ o.cuando if o.cuando else '')) }}{% endfor %}
+  </section>{% endif %}
+  {% if por_aprobar %}<section class="card"><h2>Por aprobar en bodega</h2>
+    {% for o in por_aprobar %}<a class="fila" href="{{ url_for('movimientos.detalle', id=o.movimiento_id) }}"><span><b>{{ o.producto }}</b><br><small class="sub">Registró {{ o.recoge }}</small></span><span class="tag warn">Revisar</span></a>{% endfor %}
+  </section>{% endif %}
+</div>
+{% endblock %}
