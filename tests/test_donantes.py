@@ -19,7 +19,7 @@ def carpeta(tmp_path, monkeypatch):
 # ---------------------------------------------------------------- qué donar hoy
 def test_pagina_publica(app, entrar, sql):
     anonimo = app.test_client()
-    assert "no estamos recibiendo" in anonimo.get("/donar").text
+    assert "no hay un punto donde llevar donaciones" in anonimo.get("/donar").text
     c = entrar("bodega")
     c.post("/donar/editar", data=PUNTO)
     c.post("/donar/lista", data={"producto": "Arroz", "nivel": "urgente"})

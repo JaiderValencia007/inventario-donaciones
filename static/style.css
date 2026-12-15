@@ -207,3 +207,4 @@ tr.separador td{background:#eaf4e1;color:var(--soft);font-weight:700;font-size:1
 .sugeridos{margin-bottom:14px}.sugeridos h2{margin:0}
 fieldset.modos{border:1px solid var(--line);border-radius:9px;padding:8px 14px;margin:0}fieldset.modos legend{font-weight:600;font-size:14px;padding:0 4px}
 .quiero-donar{margin:14px 0;border-left:5px solid var(--leaf)}.quiero-donar h2{margin-top:0}
+.enlace input{width:100%;font-size:14px}

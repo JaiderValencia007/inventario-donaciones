@@ -84,11 +84,15 @@ def test_datos_invalidos(entrar, sql, recibiendo, malo):
     assert oferta(sql) is None
 
 
-def test_sin_punto_no_se_registra(entrar, sql, usuarios):
+def test_sin_punto_solo_se_pide_que_la_recojan(entrar, sql, usuarios):
     c = entrar("ciudadano")
-    assert "no estamos recibiendo" in c.get("/donar/quiero").text
+    html = c.get("/donar/quiero").text
+    assert "un voluntario pasa a recogerla" in html and "La llevo yo" not in html
+    assert "Quiero donar" in c.get("/donar").text
+    ofrecer(c, modo="llevar", direccion="", cuando="")
+    assert oferta(sql) is None  # no hay punto a dónde llevarla
     ofrecer(c)
-    assert oferta(sql) is None
+    assert oferta(sql)["estado"] == "por_recoger"
 
 
 def test_limite_de_donaciones_en_curso(entrar, sql, recibiendo):
@@ -188,3 +192,90 @@ def test_menu_y_paginas(entrar, sql, recibiendo):
     vol.post(f"/recogidas/{oferta(sql)['id']}/tomar")
     assert "3001234567" in vol.get(f"/recogidas/{oferta(sql)['id']}").text
     assert entrar("bodega").get("/recogidas").status_code == 200
+
+
+# ---------------------------------------------------------------- sin cuenta
+SIN_CUENTA = {"nombre": "Marta Gómez", "acepto": "1"}
+
+
+def test_donar_sin_cuenta(app, entrar, sql, usuarios, recibiendo):
+    anon = app.test_client()
+    assert "Tu nombre" in anon.get("/donar/quiero").text and "No necesitas cuenta" in anon.get("/donar").text
+    r = anon.post("/donar/quiero", data=DON | SIN_CUENTA, content_type="multipart/form-data")
+    o = oferta(sql)
+    assert o["donante_id"] is None and o["donante_nombre"] == "Marta Gómez" and o["consentimiento"]
+    assert o["donante_clave"] and "3001234567" not in o["donante_clave"]  # el número no se guarda legible en la clave
+    assert r.location == f"/donar/seguir/{o['seguimiento']}"
+    assert "Pendiente de recoger" in anon.get(r.location).text
+    assert any("Donación para recoger" in t for t in avisos_de(sql, usuarios, "voluntario"))
+
+    vol, bod = entrar("voluntario"), entrar("bodega")
+    assert "Marta Gómez" in vol.get(f"/recogidas/{o['id']}").text
+    vol.post(f"/recogidas/{o['id']}/tomar")
+    registrar(vol, o["id"])
+    bod.post(f"/movimientos/{oferta(sql)['movimiento_id']}/aprobar")
+    assert lote(sql)["donante"] == "Marta Gómez" and lote(sql)["cantidad"] == 8
+    o = oferta(sql)
+    assert o["telefono"] == "" and o["direccion"] == "" and o["donante_clave"]  # el número se borra, el código queda
+    assert "Recibida en bodega" in anon.get(f"/donar/seguir/{o['seguimiento']}").text
+
+
+@pytest.mark.parametrize("malo", [{"nombre": ""}, {"acepto": ""}, {"telefono": ""}, {"telefono": "12"}])
+def test_sin_cuenta_pide_nombre_telefono_y_autorizacion(app, sql, recibiendo, malo):
+    app.test_client().post("/donar/quiero", data=DON | SIN_CUENTA | malo, content_type="multipart/form-data")
+    assert oferta(sql) is None
+
+
+def test_sin_cuenta_tambien_al_llevarla_pide_telefono(app, sql, recibiendo):
+    anon = app.test_client()
+    anon.post("/donar/quiero", data=DON | SIN_CUENTA | {"modo": "llevar", "direccion": "", "cuando": "", "telefono": ""}, content_type="multipart/form-data")
+    assert oferta(sql) is None
+    anon.post("/donar/quiero", data=DON | SIN_CUENTA | {"modo": "llevar", "direccion": "", "cuando": ""}, content_type="multipart/form-data")
+    assert oferta(sql)["estado"] == "por_recibir" and oferta(sql)["telefono"] == "3001234567"
+
+
+def test_sin_cuenta_limite_por_telefono(app, sql, recibiendo):
+    for i in range(6):
+        app.test_client().post("/donar/quiero", data=DON | SIN_CUENTA | {"telefono": "+57 300 123 4567" if i % 2 else "3001234567"},
+                               content_type="multipart/form-data")
+    assert sql.execute("SELECT count(*) AS n FROM ofrecidas").fetchone()["n"] == 5  # mismo teléfono escrito distinto
+
+
+def test_enlace_de_seguimiento(app, sql, usuarios, recibiendo):
+    anon = app.test_client()
+    anon.post("/donar/quiero", data=DON | SIN_CUENTA, content_type="multipart/form-data")
+    o = oferta(sql)
+    assert app.test_client().get("/donar/seguir/no-existe").status_code == 404
+    assert app.test_client().post("/donar/seguir/no-existe/cancelar").status_code == 404
+    assert app.test_client().get(f"/recogidas/{o['id']}").status_code == 302  # sin cuenta no entra al detalle interno
+    anon.post(f"/donar/seguir/{o['seguimiento']}/cancelar")
+    o = oferta(sql)
+    assert o["estado"] == "cancelada" and o["telefono"] == "" and o["direccion"] == ""
+    assert "Cancelada" in anon.get(f"/donar/seguir/{o['seguimiento']}").text
+
+
+def test_al_crear_cuenta_con_el_telefono_ve_su_historial(app, sql, usuarios, recibiendo):
+    from test_acceso import REGISTRO
+    anon = app.test_client()
+    anon.post("/donar/quiero", data=DON | SIN_CUENTA | {"telefono": "300 123 4567"}, content_type="multipart/form-data")
+    o = oferta(sql)
+    anon.post("/registro", data=REGISTRO | {"teléfono": "+573001234567"})
+    html = anon.get("/donar/mias").text
+    assert "Arroz" in html and "Pendiente de recoger" in html
+    detalle = anon.get(f"/recogidas/{o['id']}").text
+    assert "Arroz" in detalle and "Calle 5" not in detalle and "3001234567" not in detalle  # no ve la dirección ni el teléfono
+    assert anon.post(f"/recogidas/{o['id']}/cancelar").status_code == 403  # cancelar, solo con el enlace
+    assert "Arroz" in anon.get("/").text
+
+    otro = app.test_client()
+    otro.post("/registro", data=REGISTRO | {"correo": "otro@y.co", "teléfono": "3109999999"})
+    assert "Arroz" not in otro.get("/donar/mias").text
+    assert otro.get(f"/recogidas/{o['id']}").status_code == 404
+
+
+def test_voluntario_no_recoge_lo_que_dono_sin_cuenta(app, entrar, sql, usuarios, recibiendo):
+    sql.execute("UPDATE usuarios SET telefono='3001234567' WHERE id=%s", (usuarios["voluntario"],))
+    app.test_client().post("/donar/quiero", data=DON | SIN_CUENTA, content_type="multipart/form-data")
+    vol = entrar("voluntario")
+    vol.post(f"/recogidas/{oferta(sql)['id']}/tomar")
+    assert oferta(sql)["estado"] == "por_recoger"

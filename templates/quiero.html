@@ -2,19 +2,16 @@
 {% block final %}<script src="{{ url_for('static', filename='quiero.js') }}"></script>{% endblock %}
 {% block content %}
 <div class="head">
-  <div><h1>Quiero donar</h1><p class="sub">Cuéntanos qué vas a donar. Puedes llevarlo al punto o pedir que lo recojan.</p></div>
-  <a class="btn ghost" href="{{ url_for('ofrecidas.mis_donaciones') }}">Mis donaciones</a>
+  <div><h1>Quiero donar</h1><p class="sub">Cuéntanos qué vas a donar. {{ 'Puedes llevarlo al punto o pedir que lo recojan.' if punto else 'Un voluntario pasa a recogerlo.' }}</p></div>
+  {% if con_cuenta %}<a class="btn ghost" href="{{ url_for('ofrecidas.mis_donaciones') }}">Mis donaciones</a>{% endif %}
 </div>
-{% if not recibiendo %}
-<p class="msg warn">En este momento no estamos recibiendo donaciones. Vuelve a revisar en unos días.</p>
-<p><a class="btn ghost" href="{{ url_for('donar.ver') }}">Ver qué donar hoy</a></p>
-{% else %}
+{% if not punto %}<p class="msg warn">Por ahora no hay un punto donde llevar donaciones: regístrala y un voluntario pasa a recogerla.</p>{% endif %}
 {% if urgente or sirve %}<section class="card sugeridos">
   <h2>Lo que más hace falta</h2>
   <p class="sub">Toca uno para elegirlo, o escribe otra cosa abajo.</p>
   <div class="chips">{% for p in urgente %}<button type="button" class="chip urge" data-producto="{{ p }}">{{ p }}</button>{% endfor %}{% for p in sirve %}<button type="button" class="chip" data-producto="{{ p }}">{{ p }}</button>{% endfor %}</div>
 </section>{% endif %}
-<form class="card form" id="quiero" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<form class="card form" id="quiero"{% if not con_cuenta %} data-sin-cuenta{% endif %} method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Qué vas a donar<input name="producto" required maxlength="100" autocomplete="off" value="{{ form.producto }}" placeholder="Ej.: Arroz, cobijas, pañales"></label>
   <label>Categoría<select name="categoria" required><option value="">Elige una</option>{% for c in categorias %}<option {% if form.categoria == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
   <div class="two">
@@ -23,12 +20,16 @@
   </div>
   <label>Vence el (si tiene fecha)<input name="vence" type="date" min="{{ hoy }}" value="{{ form.vence }}"><small>En alimentos y medicamentos, mírala en el empaque.</small></label>
 
-  <fieldset class="modos"><legend>¿Cómo nos llega?</legend>
+  {% if modos|length > 1 %}<fieldset class="modos"><legend>¿Cómo nos llega?</legend>
     {% for k, t in modos.items() %}<label class="check"><input type="radio" name="modo" value="{{ k }}" required {% if (form.modo or 'recoger') == k %}checked{% endif %}><span>{{ t }}</span></label>{% endfor %}
-  </fieldset>
+  </fieldset>{% else %}<input type="hidden" name="modo" value="recoger">{% endif %}
+  {% if not con_cuenta %}<fieldset class="modos form"><legend>Tus datos</legend>
+    <label>Tu nombre<input name="nombre" required maxlength="100" autocomplete="name" value="{{ form.nombre }}"></label>
+    <label>Teléfono<input name="telefono" type="tel" required autocomplete="tel" value="{{ form.telefono }}"><small>Para llamarte y acordar la entrega. Si luego creas una cuenta con este teléfono, verás aquí tus donaciones.</small></label>
+  </fieldset>{% endif %}
   <div class="form" id="datos-recoger">
     <label>Dirección para recogerla<input name="direccion" maxlength="200" autocomplete="street-address" value="{{ form.direccion }}" placeholder="Calle, número y barrio"></label>
-    <label>Teléfono de contacto<input name="telefono" type="tel" autocomplete="tel" value="{{ form.telefono or telefono }}"><small>Solo lo ve quien la va a recoger.</small></label>
+    {% if con_cuenta %}<label>Teléfono de contacto<input name="telefono" type="tel" autocomplete="tel" value="{{ form.telefono or telefono }}"><small>Solo lo ve quien la va a recoger.</small></label>{% endif %}
   </div>
   <label><span id="cuando-titulo">Cuándo pueden pasar</span><input name="cuando" maxlength="120" value="{{ form.cuando }}" placeholder="Ej.: tardes entre semana"></label>
   <details{% if form.nota %} open{% endif %}><summary>Agregar una nota o una foto (opcional)</summary><div class="form">
@@ -37,7 +38,8 @@
   </div></details>
   {% if punto %}<p class="sub" id="nota-llevar">Punto de entrega: <b>{{ punto.lugar }}</b>, {{ punto.horario }}.</p>{% endif %}
   <p class="sub">Solo recibimos productos en buen estado. No recibimos dinero. Usamos tu dirección y tu teléfono solo para recoger esta donación y los borramos cuando llega al punto (<a href="{{ url_for('auth.privacidad') }}">tratamiento de datos</a>).</p>
+  {% if not con_cuenta %}<label class="check"><input type="checkbox" name="acepto" value="1" required {% if form.acepto %}checked{% endif %}><span>Autorizo el uso de mis datos para gestionar esta donación, según la <a href="{{ url_for('auth.privacidad') }}">política de datos</a>.</span></label>{% endif %}
   <div class="actions"><button>Registrar donación</button><a class="btn ghost" href="{{ url_for('donar.ver') }}">Cancelar</a></div>
 </form>
-{% endif %}
+{% if not con_cuenta %}<p class="sub" style="margin-top:12px">¿Ya tienes cuenta? <a href="{{ url_for('auth.login', next=request.path) }}">Entra</a> y verás tus donaciones en un solo lugar.</p>{% endif %}
 {% endblock %}

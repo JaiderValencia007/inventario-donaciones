@@ -5,7 +5,9 @@
   <div><h1>Qué donar hoy</h1><p class="sub">{{ 'Actualizado ' ~ (punto.actualizado_en|hace) ~ '.' if punto else 'Qué hace falta y dónde entregarlo.' }}</p></div>
   {% if puede('donar.editar') %}<a class="btn ghost" href="{{ url_for('donar.editar') }}">Cambiar esta página</a>{% endif %}
 </div>
-{% if not punto or not punto.recibiendo %}<p class="msg warn">En este momento no estamos recibiendo donaciones.</p>
+{% if not punto or not punto.recibiendo %}<p class="msg warn">Por ahora no hay un punto donde llevar donaciones.</p>
+<section class="card quiero-donar"><h2>¿Quieres donar?</h2><p>Regístralo en la app y un voluntario pasa a recogerlo. No necesitas cuenta.</p>
+  <div class="actions"><a class="btn" href="{{ url_for('ofrecidas.quiero') }}">Quiero donar</a>{% if current_user.is_authenticated %}<a class="btn ghost" href="{{ url_for('ofrecidas.mis_donaciones') }}">Mis donaciones</a>{% endif %}</div></section>
 {% else %}
 {% if vieja %}<p class="msg warn">Esta lista no se actualiza hace varios días. {{ 'Llama antes de ir.' if punto.telefono else 'Puede haber cambiado.' }}</p>{% endif %}
 <section class="card lugar">
@@ -15,9 +17,8 @@
     {% if punto.telefono %}<a class="btn ghost" href="tel:{{ punto.telefono|replace(' ', '') }}">Llamar</a>{% endif %}
     <a class="btn ghost" href="https://wa.me/?text={{ ('Mira qué hace falta donar hoy: ' ~ url_for('donar.ver', _external=True))|urlencode }}" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a></div>
 </section>
-<section class="card quiero-donar"><h2>¿Quieres donar?</h2><p>Regístralo en la app: puedes traerlo tú o pedir que un voluntario lo recoja. Te avisamos en cada paso.</p>
-  <div class="actions"><a class="btn" href="{{ url_for('ofrecidas.quiero') }}">Quiero donar</a>{% if current_user.is_authenticated %}<a class="btn ghost" href="{{ url_for('ofrecidas.mis_donaciones') }}">Mis donaciones</a>{% endif %}</div>
-  {% if not current_user.is_authenticated %}<p class="sub">Necesitas una cuenta: crearla toma un minuto.</p>{% endif %}</section>
+<section class="card quiero-donar"><h2>¿Quieres donar?</h2><p>Regístralo en la app: puedes traerlo tú o pedir que un voluntario lo recoja. No necesitas cuenta.</p>
+  <div class="actions"><a class="btn" href="{{ url_for('ofrecidas.quiero') }}">Quiero donar</a>{% if current_user.is_authenticated %}<a class="btn ghost" href="{{ url_for('ofrecidas.mis_donaciones') }}">Mis donaciones</a>{% endif %}</div></section>
 <div class="panel donar">
   {% if lista.urgente %}<section class="card urge"><h2>Lo más urgente</h2><ul>{% for x in lista.urgente %}<li>{{ x.producto }}</li>{% endfor %}</ul></section>{% endif %}
   {% if lista.sirve %}<section class="card"><h2>También sirve</h2><ul>{% for x in lista.sirve %}<li>{{ x.producto }}</li>{% endfor %}</ul></section>{% endif %}

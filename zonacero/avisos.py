@@ -59,7 +59,7 @@ def avisar(texto, url, usuarios=(), roles=(), incluir_actor=False):
     filas = get_db().execute(
         """INSERT INTO notificaciones (usuario_id,texto,url)
            SELECT id,%s,%s FROM usuarios WHERE activo AND id IS DISTINCT FROM %s AND (id = ANY(%s) OR rol = ANY(%s)) RETURNING id""",
-        (texto, url, None if incluir_actor else current_user.id, [u for u in usuarios if u], list(roles)),
+        (texto, url, None if incluir_actor else getattr(current_user, "id", None), [u for u in usuarios if u], list(roles)),
     ).fetchall()
     g.setdefault("avisos", []).extend(f["id"] for f in filas)
 

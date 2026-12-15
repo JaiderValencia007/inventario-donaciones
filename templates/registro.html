@@ -4,7 +4,7 @@
 <form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Nombre completo<input name="nombre" required maxlength="100" autocomplete="name" value="{{ form.nombre }}"></label>
   <label>Correo<input name="correo" type="email" required autocomplete="email" value="{{ form.correo }}"></label>
-  <label>Teléfono<input name="teléfono" type="tel" required autocomplete="tel" value="{{ form['teléfono'] }}"></label>
+  <label>Teléfono<input name="teléfono" type="tel" required autocomplete="tel" value="{{ form['teléfono'] }}"><small>Si ya donaste sin cuenta, usa el mismo teléfono para ver esas donaciones.</small></label>
   <label>Contraseña<input name="clave" type="password" required minlength="{{ min_clave }}" autocomplete="new-password"><small>Mínimo {{ min_clave }} caracteres.</small></label>
   <label class="check"><input type="checkbox" name="voluntario" value="1" {% if form.voluntario %}checked{% endif %}><span>También quiero ser voluntario (en el siguiente paso te pediremos tu cédula y una selfie)</span></label>
   <label class="check"><input type="checkbox" name="acepto" value="1" required><span>Acepto el <a href="{{ url_for('auth.privacidad') }}" target="_blank">tratamiento de mis datos</a></span></label>

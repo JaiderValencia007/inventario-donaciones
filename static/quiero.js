@@ -11,7 +11,8 @@
   const ajustar = () => {
     const r = form.modo.value === 'recoger';
     recoger.hidden = !r;
-    form.direccion.required = form.telefono.required = form.cuando.required = r;
+    form.direccion.required = form.cuando.required = r;
+    if (!('sinCuenta' in form.dataset)) form.telefono.required = r;  // sin cuenta el teléfono siempre hace falta
     document.getElementById('cuando-titulo').textContent = r ? 'Cuándo pueden pasar' : 'Cuándo la llevarías (opcional)';
     const nota = document.getElementById('nota-llevar');
     if (nota) nota.hidden = r;

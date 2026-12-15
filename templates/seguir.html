@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Tu donación de {{ o.producto }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{{ o.cantidad|num }} {{ o.unidad }} de {{ o.producto }}</h1><p class="sub"><span class="tag {{ etapa[1] }}">{{ etapa[0] }}</span> registrada {{ o.creada_en|hace }}</p></div>
+</div>
+
+{% if o.estado == 'por_recoger' %}<p class="msg warn">Estamos buscando a un voluntario. Te llamará al {{ o.telefono }} para acordar la hora.</p>
+{% elif o.estado == 'asignada' %}<p class="msg ok">{{ o.recoge }} la recogerá y te llamará para acordar la hora.</p>
+{% elif o.estado == 'por_recibir' %}<p class="msg ok">{{ punto_txt or 'Llévala al punto de entrega.' }}</p>
+{% elif o.mov_estado == 'pendiente' %}<p class="msg ok">{{ 'Ya la recogieron. Al llegar al punto' if o.modo == 'recoger' else 'Llegó al punto. Ahora' }} otra persona la revisa y la suma al inventario.</p>
+{% elif o.mov_estado == 'aprobado' %}<p class="msg ok">¡Gracias! Tu donación ya está en la bodega y servirá para ayudar a las familias.</p>
+{% elif o.mov_estado == 'rechazado' %}<p class="msg bad">No se pudo recibir. Motivo: {{ o.motivo_rechazo }}</p>
+{% elif o.estado == 'cancelada' %}<p class="msg bad">Cancelada. {{ o.motivo }}</p>{% endif %}
+
+<section class="card">
+  <h2>Guarda este enlace</h2>
+  <p>Con él ves en qué va tu donación, sin cuenta. No lo compartas: quien lo tenga puede cancelarla.</p>
+  <p class="enlace"><input readonly value="{{ enlace }}" aria-label="Enlace de tu donación"></p>
+  <p class="sub">Si <a href="{{ url_for('auth.registro') }}">creas una cuenta</a> con el mismo teléfono, verás tus donaciones en «Mis donaciones».</p>
+</section>
+
+{% if o.estado in ('por_recoger', 'asignada', 'por_recibir') %}
+<form method="post" action="{{ url_for('ofrecidas.cancelar_sin_cuenta', token=o.seguimiento) }}" data-confirmar="¿Cancelar esta donación?" style="margin-top:18px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link bad">Cancelar mi donación</button></form>
+{% endif %}
+<p style="margin-top:18px"><a class="btn ghost" href="{{ url_for('donar.ver') }}">Ver qué hace falta</a></p>
+{% endblock %}

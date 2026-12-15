@@ -1,39 +1,40 @@
 {% extends "base.html" %}{% from "_foto.html" import foto %}{% block title %}Donación de {{ o.producto }}{% endblock %}
 {% block content %}
-{% set es_donante = o.donante_id == current_user.id %}
+{% set es_donante = de_quien == 'cuenta' %}{% set mia = de_quien is not none %}
+{% set reservado = de_quien == 'telefono' %}{# la donó sin cuenta: sin dirección, teléfono, nota ni foto #}
 {% set recoge = puede('recogidas.recoger') %}
 {% set gestiona = puede('recogidas.gestionar') %}
 {% set abierta = o.estado in ('por_recoger', 'asignada', 'por_recibir') %}
 <div class="head">
   <div><h1>{{ o.cantidad|num }} {{ o.unidad }} de {{ o.producto }}</h1><p class="sub"><span class="tag {{ etapa[1] }}">{{ etapa[0] }}</span> registrada {{ o.creada_en|hace }}</p></div>
-  <a class="btn ghost" href="{{ url_for('ofrecidas.lista') if recoge and not es_donante else url_for('ofrecidas.mis_donaciones') }}">Volver</a>
+  <a class="btn ghost" href="{{ url_for('ofrecidas.lista') if recoge and not mia else url_for('ofrecidas.mis_donaciones') }}">Volver</a>
 </div>
 
-{% if es_donante %}
-  {% if o.estado == 'por_recoger' %}<p class="msg warn">Estamos buscando a un voluntario. Te avisaremos cuando alguien la tome.</p>
+{% if mia %}
+  {% if o.estado == 'por_recoger' %}<p class="msg warn">Estamos buscando a un voluntario.{% if not reservado %} Te avisaremos cuando alguien la tome.{% endif %}</p>
   {% elif o.estado == 'asignada' %}<p class="msg ok">{{ o.recoge }} la recogerá y te llamará para acordar la hora.</p>
   {% elif o.estado == 'por_recibir' and punto_txt %}<p class="msg ok">{{ punto_txt }}</p>
-  {% elif o.mov_estado == 'pendiente' %}<p class="msg ok">{{ 'Ya la recogieron. Al llegar al punto' if o.modo == 'recoger' else 'Llegó al punto. Ahora' }} otra persona la revisa y la suma al inventario. Te avisaremos.</p>
+  {% elif o.mov_estado == 'pendiente' %}<p class="msg ok">{{ 'Ya la recogieron. Al llegar al punto' if o.modo == 'recoger' else 'Llegó al punto. Ahora' }} otra persona la revisa y la suma al inventario.{% if not reservado %} Te avisaremos.{% endif %}</p>
   {% elif o.mov_estado == 'aprobado' %}<p class="msg ok">¡Gracias! Tu donación ya está en la bodega y servirá para ayudar a las familias.</p>
   {% elif o.mov_estado == 'rechazado' %}<p class="msg bad">No se pudo recibir. Motivo: {{ o.motivo_rechazo }}</p>{% endif %}
 {% endif %}
 
 <dl class="card datos">
-  <dt>Donante</dt><dd>{{ o.donante }}</dd>
+  <dt>Donante</dt><dd>{{ o.donante }}{% if o.donante_id is none and not mia %} <span class="tag neutro">Sin cuenta</span>{% endif %}</dd>
   <dt>Categoría</dt><dd>{{ o.categoria }}</dd>
   {% if o.vence %}<dt>Vence</dt><dd>{{ o.vence|dia }}</dd>{% endif %}
   <dt>Cómo llega</dt><dd>{{ 'La recoge un voluntario' if o.modo == 'recoger' else 'El donante la lleva al punto' }}</dd>
-  {% if o.direccion %}<dt>Dirección</dt><dd>{{ o.direccion }}{% if recoge %} · <a class="toque" href="https://www.google.com/maps/search/?api=1&amp;query={{ (o.direccion ~ ', Cali')|urlencode }}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>{% endif %}</dd>{% endif %}
+  {% if o.direccion and not reservado %}<dt>Dirección</dt><dd>{{ o.direccion }}{% if recoge %} · <a class="toque" href="https://www.google.com/maps/search/?api=1&amp;query={{ (o.direccion ~ ', Cali')|urlencode }}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>{% endif %}</dd>{% endif %}
   {% if o.telefono and (es_donante or o.recoge_id == current_user.id or gestiona) %}<dt>Teléfono</dt><dd>{% if not es_donante %}<a class="toque" href="tel:{{ o.telefono|replace(' ', '') }}">{{ o.telefono }}</a>{% else %}{{ o.telefono }}{% endif %}</dd>{% endif %}
-  {% if o.cuando %}<dt>Cuándo</dt><dd>{{ o.cuando }}</dd>{% endif %}
-  {% if o.nota %}<dt>Nota</dt><dd>{{ o.nota }}</dd>{% endif %}
+  {% if o.cuando and not reservado %}<dt>Cuándo</dt><dd>{{ o.cuando }}</dd>{% endif %}
+  {% if o.nota and not reservado %}<dt>Nota</dt><dd>{{ o.nota }}</dd>{% endif %}
   {% if o.recoge and o.modo == 'recoger' %}<dt>La recoge</dt><dd>{{ o.recoge }}</dd>{% endif %}
   {% if o.movimiento_id and puede('inventario.ver') %}<dt>En bodega</dt><dd><a href="{{ url_for('movimientos.detalle', id=o.movimiento_id) }}">Recepción #{{ o.movimiento_id }}</a></dd>{% endif %}
   {% if o.estado == 'cancelada' %}<dt>Motivo</dt><dd>{{ o.motivo }}</dd>{% endif %}
 </dl>
-{% if o.foto %}<div class="card" style="margin-top:14px"><div class="fotos"><a href="{{ url_for('ofrecidas.foto', id=o.id) }}" target="_blank"><img src="{{ url_for('ofrecidas.foto', id=o.id) }}" alt="Foto del donante" loading="lazy"></a></div></div>{% endif %}
+{% if o.foto and not reservado %}<div class="card" style="margin-top:14px"><div class="fotos"><a href="{{ url_for('ofrecidas.foto', id=o.id) }}" target="_blank"><img src="{{ url_for('ofrecidas.foto', id=o.id) }}" alt="Foto del donante" loading="lazy"></a></div></div>{% endif %}
 
-{% if recoge and not es_donante %}
+{% if recoge and not mia %}
   {% if o.estado == 'por_recoger' %}
   <form method="post" action="{{ url_for('ofrecidas.tomar', id=o.id) }}" class="actions" style="margin-top:14px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Yo la recojo</button></form>
   {% elif (o.estado == 'asignada' and o.recoge_id == current_user.id) or (o.estado == 'por_recibir' and gestiona) %}
